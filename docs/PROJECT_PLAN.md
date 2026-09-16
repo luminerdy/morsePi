@@ -11,7 +11,9 @@ This file is the dated development log. Current priorities live in the
   are shuffled. Listen and mastery scoring are unchanged.
 - Verified 333 tests without skips, including weighted variation and layout
   route checks. Headless Edge screenshot checked at 800x480: all six touch
-  choices fit without overlap. Specs updated. Deployment tracked below.
+  choices fit without overlap. Specs updated.
+- Published main 73a8851 (GitHub CI passed) and release 7ee63f4. Pappy's normal
+  updater succeeded; app/browser active. Remote installation not checked here.
 
 ## 2026-09-12 - Distinguish recovered update errors
 
