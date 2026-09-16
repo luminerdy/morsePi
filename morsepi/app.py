@@ -39,6 +39,7 @@ from morsepi.messaging.message_store import (
 from morsepi.messaging.message_sync import AwsCliObjectStore, load_family_learning_summary, refresh_local_learning_summary
 from morsepi.learning.practice_attempts import append_practice_attempt, normalize_timing_events, rounded_ms, set_attempts_path, timing_summary
 from morsepi.learning.rhythm_coach import rhythm_coach
+from morsepi.learning.read_choices import read_choices
 from morsepi.learning.practice_progress import all_mode_details, choose_next_letter, load_progress, mode_score, overall_score, progress_summary, record_attempt, save_progress, set_progress_path
 import morsepi.students.student_profiles as student_profile_store
 
@@ -3520,6 +3521,8 @@ def practice_mode_score(letters, mode):
 def get_read_choices(target):
     choices = [target]
     practice_letters = get_practice_letters_for_mode(get_practice_mode())
+    if get_practice_mode() == "read":
+        return read_choices(target, practice_letters, load_progress(practice_letters))
     others = [letter for letter in practice_letters if letter != target]
     choices.extend(random.sample(others, min(3, len(others))))
     return random.sample(choices, len(choices))

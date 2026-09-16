@@ -3,6 +3,16 @@
 This file is the dated development log. Current priorities live in the
 [product roadmap](product/ROADMAP.md); older entries may be superseded.
 
+## 2026-09-15 - Six-choice Read practice
+
+- Removed Read's typed answer controls on both layouts; up to six active letters.
+- Three distractors favor similar Morse patterns. Two more are sampled with
+  extra weight for weaker Read letters, not always the two lowest. All choices
+  are shuffled. Listen and mastery scoring are unchanged.
+- Verified 333 tests without skips, including weighted variation and layout
+  route checks. Headless Edge screenshot checked at 800x480: all six touch
+  choices fit without overlap. Specs updated. Deployment tracked below.
+
 ## 2026-09-12 - Distinguish recovered update errors
 
 - Pappy's current update report was healthy; Activity retained a September 9

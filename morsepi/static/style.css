@@ -1020,6 +1020,10 @@ input[type="range"] + .button {
     font-size: 28px;
 }
 
+.choice-grid.read-six-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .read-type-row {
     display: grid;
     grid-template-columns: 110px minmax(110px, 160px);
