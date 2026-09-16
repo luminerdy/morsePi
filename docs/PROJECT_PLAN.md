@@ -3,6 +3,16 @@
 This file is the dated development log. Current priorities live in the
 [product roadmap](product/ROADMAP.md); older entries may be superseded.
 
+## 2026-09-15 - Six-choice Read practice
+
+- Removed Read's typed answer controls on both layouts; up to six active letters.
+- Three distractors favor similar Morse patterns. Two more are sampled with
+  extra weight for weaker Read letters, not always the two lowest. All choices
+  are shuffled. Listen and mastery scoring are unchanged.
+- Verified 333 tests without skips, including weighted variation and layout
+  route checks. Headless Edge screenshot checked at 800x480: all six touch
+  choices fit without overlap. Specs updated. Deployment tracked below.
+
 ## 2026-09-12 - Distinguish recovered update errors
 
 - Pappy's current update report was healthy; Activity retained a September 9
@@ -14,6 +24,11 @@ This file is the dated development log. Current priorities live in the
   title. "Last update check OK" avoids claiming a stale station is online.
 - Added tests for chronology, same-station evidence, equal/invalid timestamps,
   unsorted events, newer failures, and presentation. Specs and guide updated.
+- Verified 327 tests without skips. Main/release CI passed (34730200277 and
+  34730239871). Pappy installed c1b2891, app/browser active, HTTP 200.
+- Replaced still-queued PIN jobs with morsepi-activity-astrid-liara-20260912 and
+  morsepi-activity-campbell-olivea-20260912 targeting full release
+  c1b28915262e49ad440a846bd92eaca620e635c9. Remote installation not confirmed.
 
 ## 2026-09-08 - Larger admin PIN touch buttons
 

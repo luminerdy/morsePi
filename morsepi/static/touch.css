@@ -3247,6 +3247,14 @@
     gap: 7px;
 }
 
+.touch-drill-answer:has(.read-six-choices) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.touch-choice-grid.read-six-choices {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
 .touch-ui .read-choice {
     min-height: 0;
     height: 74px;

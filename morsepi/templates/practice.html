@@ -63,7 +63,7 @@
                 </div>
 
                 <div class="read-answer-area" id="readAnswerArea" {% if mode not in ['read', 'listen'] %}hidden{% endif %}>
-                    <div class="choice-grid" id="readChoices">
+                    <div class="choice-grid{% if mode == 'read' %} read-six-choices{% endif %}" id="readChoices">
                         {% for choice in read_choices %}
                             <button type="button" class="button secondary read-choice" data-read-choice="{{ choice }}">
                                 {{ choice }}
@@ -71,11 +71,13 @@
                         {% endfor %}
                     </div>
 
+                    {% if mode != 'read' %}
                     <div class="read-type-row">
                         <label class="sr-only" for="readAnswerInput">Letter answer</label>
                         <input id="readAnswerInput" class="letter-answer-input" type="text" maxlength="1" autocomplete="off" inputmode="text">
                         <button type="button" class="button primary" id="readSubmit">Answer</button>
                     </div>
+                    {% endif %}
                 </div>
 
                 <div class="action-row send-actions" {% if mode not in ['send', 'echo', 'learn', 'warmup'] %}hidden{% endif %}>

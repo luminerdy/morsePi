@@ -4,6 +4,11 @@ User-facing changes from the product-documentation transition onward.
 Earlier development history is in the [project log](docs/PROJECT_PLAN.md).
 These dated entries are not numbered release tags.
 
+## 2026-09-15
+
+- Read practice now offers six letters instead of four and a typed answer.
+  Alternatives favor similar Morse patterns and vary with Read weaknesses.
+
 ## 2026-09-08
 
 ### Improved

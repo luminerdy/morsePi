@@ -11,6 +11,10 @@ files only carry *(Delta: …)* notes, not status history.
 
 ## Changes landed since baseline
 
+- 2026-09-15: Read offers six active-letter choices without typed input. Similar
+  patterns plus randomized weakness-weighted alternatives; Listen unchanged.
+  Verified full 333-test suite and 800x480 touch layout.
+
 2026-09-08 privacy review: live data/ is untracked, but public identity cleanup
 is incomplete. Removed historical screenshot PNGs and unused portrait concepts
 from main; older commits and release branches retain prior copies. Remote private
