@@ -11,6 +11,9 @@ This file is the dated development log. Current priorities live in the
   patterns plus two randomized weakness-weighted alternatives from active letters.
 - Added mode-isolation and next/retry response regression coverage. Verified
   six buttons and replay fit at 800x480 in headless Edge.
+- All 335 tests passed without skips. Main 0efbfac and release f1de67d passed
+  GitHub CI. Pappy updater succeeded with app/browser active; live Listen page
+  returns six choices, no typed input, and Play Again. Remote installs not verified.
 
 ## 2026-09-15 - Six-choice Read practice
 
