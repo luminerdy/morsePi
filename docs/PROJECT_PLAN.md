@@ -3,6 +3,15 @@
 This file is the dated development log. Current priorities live in the
 [product roadmap](product/ROADMAP.md); older entries may be superseded.
 
+## 2026-09-17 - Six-choice Listen practice
+
+- Extended Read's six-choice layout to Listen on desktop and touch. Removed
+  typed-answer controls, retaining autoplay and Play Again unchanged.
+- Listen distractors use Listen strength, not Read strength: three similar
+  patterns plus two randomized weakness-weighted alternatives from active letters.
+- Added mode-isolation and next/retry response regression coverage. Verified
+  six buttons and replay fit at 800x480 in headless Edge.
+
 ## 2026-09-15 - Six-choice Read practice
 
 - Removed Read's typed answer controls on both layouts; up to six active letters.

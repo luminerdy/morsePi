@@ -1,4 +1,4 @@
-"""Read distractors drawn only from the student's active letter set."""
+"""Recognition distractors drawn only from the student's active letter set."""
 import random
 
 from morsepi.morse.codec import MORSE_CODE
@@ -16,7 +16,7 @@ def code_distance(left, right):
     return row[-1]
 
 
-def read_choices(target, active_letters, progress, rng=None):
+def read_choices(target, active_letters, progress, rng=None, mode="read"):
     rng = rng or random
     pool = list(dict.fromkeys(letter for letter in active_letters if letter in MORSE_CODE))
     if target not in pool:
@@ -25,7 +25,7 @@ def read_choices(target, active_letters, progress, rng=None):
     rng.shuffle(others)
 
     def strength(letter):
-        return progress.get(letter, {}).get("read", {}).get("strength", 0.0)
+        return progress.get(letter, {}).get(mode, {}).get("strength", 0.0)
 
     def distance(letter):
         return code_distance(MORSE_CODE[target], MORSE_CODE[letter])

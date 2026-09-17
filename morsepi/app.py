@@ -3521,8 +3521,8 @@ def practice_mode_score(letters, mode):
 def get_read_choices(target):
     choices = [target]
     practice_letters = get_practice_letters_for_mode(get_practice_mode())
-    if get_practice_mode() == "read":
-        return read_choices(target, practice_letters, load_progress(practice_letters))
+    if get_practice_mode() in {"read", "listen"}:
+        return read_choices(target, practice_letters, load_progress(practice_letters), mode=get_practice_mode())
     others = [letter for letter in practice_letters if letter != target]
     choices.extend(random.sample(others, min(3, len(others))))
     return random.sample(choices, len(choices))
