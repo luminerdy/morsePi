@@ -5,6 +5,18 @@ from morsepi.learning.read_choices import code_distance, read_choices
 
 
 class ReadChoiceTests(unittest.TestCase):
+    def test_listen_uses_listen_strength_not_read_strength(self):
+        letters = list("HSVIETOKA")
+        progress = {letter: {"read": {"strength": 0}, "listen": {"strength": 1}} for letter in letters}
+        progress["T"]["listen"]["strength"] = 0
+        before = [read_choices("H", letters, progress, random.Random(seed), mode="listen") for seed in range(300)]
+        for letter in letters:
+            progress[letter]["read"]["strength"] = 1
+        after = [read_choices("H", letters, progress, random.Random(seed), mode="listen") for seed in range(300)]
+        self.assertEqual(before, after)
+        self.assertGreater(sum("T" in choices for choices in before), sum("E" in choices for choices in before))
+        self.assertLess(sum("T" in choices for choices in before), 300)
+
     def test_pattern_distance_counts_single_symbol_changes(self):
         self.assertEqual(code_distance("...", "...."), 1)
         self.assertEqual(code_distance(".-", ".."), 1)

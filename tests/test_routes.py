@@ -44,16 +44,22 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
-    def test_read_uses_six_choices_without_typed_answer_on_both_layouts(self):
-        for path in ["/practice?mode=read", "/touch/practice/run?mode=read"]:
+    def test_recognition_uses_six_choices_without_typed_answer_on_both_layouts(self):
+        for path in [f"{layout}?mode={mode}" for layout in ["/practice", "/touch/practice/run"] for mode in ["read", "listen"]]:
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.text.count('data-read-choice="'), 6)
             self.assertNotIn('id="readAnswerInput"', response.text)
             self.assertNotIn('id="readSubmit"', response.text)
-        response = self.client.get("/touch/practice/run?mode=listen")
-        self.assertEqual(response.text.count('data-read-choice="'), 4)
-        self.assertIn('id="readAnswerInput"', response.text)
+
+    def test_recognition_next_and_retry_refresh_six_choices(self):
+        for mode in ["read", "listen"]:
+            for path in ["/practice/next", "/practice/retry"]:
+                response = self.client.post(path, json={"mode": mode})
+                self.assertEqual(response.status_code, 200)
+                payload = response.get_json()
+                self.assertEqual(len(set(payload["read_choices"])), 6)
+                self.assertIn(payload["target"], payload["read_choices"])
 
     def test_activity_recovered_update_is_neutral_history(self):
         cache = {"stations": [{"id": "station-a", "name": "Example", "status": {"checked_at": "2026-09-12T00:00:00Z", "update": {"status": "current", "updated_at": "2026-09-12T00:00:00Z"}}}], "events": [{"station_id": "station-a", "event_type": "software_update_failed", "occurred_at": "2026-09-10T00:00:00Z", "category": "problems", "level": "error", "details": {"reason": "pre-update-backup-failed"}}]}

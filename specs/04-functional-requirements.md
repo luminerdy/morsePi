@@ -464,15 +464,15 @@ result exists for the same station and no newer failure supersedes it. Generic
 check-ins, equal timestamps, invalid dates, and other stations are not recovery
 evidence. Station summaries use the latest dated update outcome and say "Last
 update check OK", not a claim of current online status. Original events are unchanged.
-## Read choice challenge (2026-09-15)
+## Read and Listen choice challenge (2026-09-17)
 
-Read uses up to six distinct choices, including the correct active letter, with
+Read and Listen use up to six distinct choices, including the correct active letter, with
 no typed input/Answer button in either layout. Never include locked or Learn-only
 letters to fill the count. Prefer three closest Morse patterns by symbol edit
-distance (ties favor lower Read strength), then sample two remaining letters
-without replacement, weighted by Read weakness (weight 1 + 2 * (1 - strength)).
+distance (ties favor lower strength in the current mode), then sample two remaining letters
+without replacement, weighted by that mode's weakness (weight 1 + 2 * (1 - strength)).
 Weaker letters are more likely, not guaranteed; strong letters remain eligible.
-Shuffle ties and final positions. Missing Read
-history counts as zero strength. Listen retains its existing four-choice/input
-behavior. Target selection and scoring are unchanged; distractors alone do not
+Shuffle ties and final positions. Missing mode-specific
+history counts as zero strength. Listen autoplay and replay remain unchanged;
+no visual code hint is added. Target selection and scoring are unchanged; distractors alone do not
 count as practice of those letters.

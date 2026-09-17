@@ -11,6 +11,9 @@ files only carry *(Delta: …)* notes, not status history.
 
 ## Changes landed since baseline
 
+- 2026-09-17: Listen now shares the six-choice interface and selection rule,
+  weighted by Listen's own strength. Audio behavior remains unchanged.
+
 - 2026-09-15: Read offers six active-letter choices without typed input. Similar
   patterns plus randomized weakness-weighted alternatives; Listen unchanged.
   Verified full 333-test suite and 800x480 touch layout.

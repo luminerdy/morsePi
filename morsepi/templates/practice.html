@@ -63,7 +63,7 @@
                 </div>
 
                 <div class="read-answer-area" id="readAnswerArea" {% if mode not in ['read', 'listen'] %}hidden{% endif %}>
-                    <div class="choice-grid{% if mode == 'read' %} read-six-choices{% endif %}" id="readChoices">
+                    <div class="choice-grid{% if mode in ['read', 'listen'] %} read-six-choices{% endif %}" id="readChoices">
                         {% for choice in read_choices %}
                             <button type="button" class="button secondary read-choice" data-read-choice="{{ choice }}">
                                 {{ choice }}
@@ -71,7 +71,7 @@
                         {% endfor %}
                     </div>
 
-                    {% if mode != 'read' %}
+                    {% if mode not in ['read', 'listen'] %}
                     <div class="read-type-row">
                         <label class="sr-only" for="readAnswerInput">Letter answer</label>
                         <input id="readAnswerInput" class="letter-answer-input" type="text" maxlength="1" autocomplete="off" inputmode="text">
