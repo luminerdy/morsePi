@@ -464,6 +464,18 @@ result exists for the same station and no newer failure supersedes it. Generic
 check-ins, equal timestamps, invalid dates, and other stations are not recovery
 evidence. Station summaries use the latest dated update outcome and say "Last
 update check OK", not a claim of current online status. Original events are unchanged.
+## Message corruption isolation (2026-11-28)
+
+Individual unreadable inbox/outbox JSON files must not block student selection,
+Daily, or listing healthy messages. Preserve originals plus deduplicated forensic
+copies and a diagnostic with discovery timestamp, operation, and filename (no
+message text). Admin System must indicate preserved message evidence requiring
+owner review, including after manual isolation. Direct access and sync updates
+to damaged records remain fail-closed; do not interpret corruption as missing
+data or automatically replace it from the cloud. Practice storage remains strict.
+Message writes use same-directory temporary files, file fsync, atomic replace,
+and directory fsync; callers serialize read/modify/write transactions.
+
 ## Read and Listen choice challenge (2026-09-17)
 
 Read and Listen use up to six distinct choices, including the correct active letter, with

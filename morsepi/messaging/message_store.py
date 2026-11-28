@@ -1,5 +1,5 @@
 import json
-from morsepi.storage.durable_storage import atomic_write_json, read_json, append_jsonl
+from morsepi.storage.durable_storage import atomic_write_json, read_json, append_jsonl, StorageCorruption
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -172,6 +172,8 @@ def message_copy_path(directory, message_id):
 
 def save_message_copy(directory, message):
     path = message_copy_path(directory, message.get("message_id"))
+    # Never let a sync/retry overwrite damaged evidence with a fresh copy.
+    load_json(path)
     atomic_write_json(path, message)
     return path
 
@@ -206,10 +208,31 @@ def list_messages(directory):
         return messages
 
     for path in directory.glob("*.json"):
-        loaded = load_json(path)
+        try:
+            loaded = load_json(path)
+        except StorageCorruption:
+            # Individual messages are optional to practice. Direct reads remain
+            # strict, so sync cannot mistake damage for a missing message.
+            report = directory / "quarantine" / f"{path.name}.issue.json"
+            if not report.exists():
+                atomic_write_json(report, {
+                    "detected_at": utc_now(), "operation": "list_messages",
+                    "file": path.name, "reason": "unreadable-message",
+                })
+            continue
         if isinstance(loaded, dict) and loaded.get("format") == MESSAGE_FORMAT:
             messages.append(loaded)
     return sorted(messages, key=lambda item: str(item.get("created_at", "")), reverse=True)
+
+
+def message_recovery_count(data_dir):
+    """Count message files with preserved evidence, including manual recovery."""
+    affected = set()
+    for directory in (Path(data_dir) / "students").glob("*/message_*/quarantine"):
+        for path in directory.iterdir():
+            if path.is_file() and ".json." in path.name:
+                affected.add((str(directory), path.name.split(".json.")[0]))
+    return len(affected)
 
 
 def decode_state(message):

@@ -3,6 +3,25 @@
 This file is the dated development log. Current priorities live in the
 [product roadmap](product/ROADMAP.md); older entries may be superseded.
 
+## 2026-11-28 - Recover blocked student launch
+
+- Visiting remote station reproduced HTTP 503 after selecting either resident
+  student. Two matching message JSON files (sent/inbox) were zero bytes;
+  existing quarantine copies dated September 26 confirmed earlier damage.
+- No nonempty matching message copy found in local backup ZIPs or station S3
+  objects. Stopped app/message-sync while moving only those two empty files
+  into quarantine, then resumed services. No practice data reset or replaced.
+- Verified both student-selection POSTs reach Daily with HTTP 200; refreshed
+  kiosk. Root cause of original empty writes remains unconfirmed.
+- Implemented isolation of corrupt individual messages from Daily/student
+  launch, retaining visible admin recovery warnings and preserved evidence.
+- Audited message writes: shared durable writer already flushes temporary files,
+  atomically replaces, and syncs directories. Receipt updates hold station locks;
+  Flask requests hold the same transaction. Added a guard against overwriting
+  corrupt message copies. Cloud recovery still requires owner review.
+- Pappy verification blocked: its former IP presents a different SSH host key.
+  Do not bypass identity verification; await its confirmed current address.
+
 ## 2026-09-17 - Six-choice Listen practice
 
 - Extended Read's six-choice layout to Listen on desktop and touch. Removed

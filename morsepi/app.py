@@ -26,6 +26,7 @@ from morsepi.messaging.message_store import (
     deliver_local_message,
     inbox_dir as message_inbox_dir,
     list_messages,
+    message_recovery_count,
     load_draft as load_message_draft,
     load_message,
     message_tiles,
@@ -5431,6 +5432,7 @@ def touch_admin_exit():
 def touch_system():
     return render_template(
         "touch_system.html",
+        message_recovery_count=message_recovery_count(student_profile_store.DATA_DIR),
         admin_unlocked=admin_session_active(),
         admin_next=request.args.get("next", "/touch/system"),
         family_activity_reader=family_activity_reader_enabled(),

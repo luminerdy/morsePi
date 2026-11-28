@@ -11,6 +11,10 @@ files only carry *(Delta: …)* notes, not status history.
 
 ## Changes landed since baseline
 
+- 2026-11-28: Isolate unreadable individual messages during listing while keeping
+  direct reads/updates fail-closed; Admin recovery warning and preserved evidence.
+  Automated cloud recovery is intentionally not implemented.
+
 - 2026-09-17: Listen now shares the six-choice interface and selection rule,
   weighted by Listen's own strength. Audio behavior remains unchanged.
 
