@@ -21,6 +21,12 @@ This file is the dated development log. Current priorities live in the
   corrupt message copies. Cloud recovery still requires owner review.
 - Pappy verification blocked: its former IP presents a different SSH host key.
   Do not bypass identity verification; await its confirmed current address.
+- Main 1ba573f and release d2ec2da passed full GitHub CI. Focused local storage,
+  message and cloud tests passed; full local runs interrupted in Git diagnostics
+  (those tests passed separately). Admin warning checked at 800x480.
+- Visiting station installed d2ec2da successfully via normal updater, app/browser
+  active. Both student launches return HTTP 200; on-Pi temporary-data corruption
+  tests passed. No test corruption was inserted into real student storage.
 
 ## 2026-09-17 - Six-choice Listen practice
 
