@@ -14,14 +14,16 @@ class BootSplashAssetTests(unittest.TestCase):
 
         self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
         width, height = struct.unpack(">II", data[16:24])
-        self.assertEqual((width, height), (800, 480))
+        self.assertGreaterEqual(width, 800)
+        self.assertAlmostEqual(width / height, 5 / 3, places=2)
 
-    def test_installer_targets_plymouth_pix_theme_and_keeps_backups(self):
+    def test_installer_targets_dedicated_theme_and_keeps_backups(self):
         installer = ROOT / "scripts" / "install_boot_splash.sh"
 
         script = installer.read_text(encoding="utf-8")
 
-        self.assertIn("/usr/share/plymouth/themes/pix/splash.png", script)
+        self.assertIn("/usr/share/plymouth/themes/morsepi", script)
+        self.assertIn("plymouth-set-default-theme morsepi", script)
         self.assertIn(".morsepi-original", script)
         self.assertIn(".morsepi-backup-", script)
         self.assertIn("update-initramfs", script)

@@ -464,6 +464,15 @@ result exists for the same station and no newer failure supersedes it. Generic
 check-ins, equal timestamps, invalid dates, and other stations are not recovery
 evidence. Station summaries use the latest dated update outcome and say "Last
 update check OK", not a claim of current online status. Original events are unchanged.
+## Station artwork (2026-11-28)
+
+Use four-operator artwork version 1 for boot and version 2 for desktop wallpaper.
+Install a dedicated `morsepi` Plymouth theme rather than replacing OS-owned pix
+assets. Preserve previous theme configuration and custom image on installation.
+Scale the entire splash proportionally on black; do not crop faces or hardware.
+Rebuild initramfs with failures reported. Installation requires administrator
+access; app updates alone do not imply successful boot-theme installation.
+
 ## Message corruption isolation (2026-11-28)
 
 Individual unreadable inbox/outbox JSON files must not block student selection,
