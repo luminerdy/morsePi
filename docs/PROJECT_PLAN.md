@@ -3,6 +3,13 @@
 This file is the dated development log. Current priorities live in the
 [product roadmap](product/ROADMAP.md); older entries may be superseded.
 
+## 2026-11-28 - Four-operator artwork
+
+- Selected version 1 for splash and version 2 for wallpaper (rightmost two swapped).
+- Added dedicated morsepi Plymouth theme so pix package updates do not overwrite
+  the artwork. Installer retains backups, fits artwork, and reports initramfs errors.
+- Artwork installation status will be recorded separately from app rollout.
+
 ## 2026-11-28 - Recover blocked student launch
 
 - Visiting remote station reproduced HTTP 503 after selecting either resident

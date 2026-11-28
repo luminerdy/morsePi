@@ -379,8 +379,11 @@ Install the simple morsePi boot splash:
 bash scripts/install_boot_splash.sh
 ```
 
-The boot splash installer replaces the Raspberry Pi OS `pix` Plymouth splash
-image and keeps backups at `/usr/share/plymouth/themes/pix/splash.png.morsepi-*`.
+The boot splash installer creates a separate `morsepi` Plymouth theme, preserving
+the OS-owned `pix` theme. It backs up existing settings and any prior custom
+image, selects the theme, and rebuilds initramfs. Administrator access is required.
+The four-operator splash uses version 1; wallpaper uses version 2 with the two
+rightmost operators swapped. The splash scales proportionally onto black.
 It will be visible on the next reboot.
 
 ## 10. Back Up Student Data

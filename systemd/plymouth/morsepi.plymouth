@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=morsePi
+Description=Morse station operators
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/morsepi
+ScriptFile=/usr/share/plymouth/themes/morsepi/morsepi.script
