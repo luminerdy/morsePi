@@ -31,6 +31,10 @@ This file is the dated development log. Current priorities live in the
 - Visiting station installed d2ec2da successfully via normal updater, app/browser
   active. Both student launches return HTTP 200; on-Pi temporary-data corruption
   tests passed. No test corruption was inserted into real student storage.
+- Remote station last reported a successful upgrade to f1de67d on November 20.
+  Queued IoT job `morsepi-message-recovery-astrid-liara-20261128` targeting
+  d2ec2dac0e503cb2dd993121559e568c669dbb69. Confirmed QUEUED, not installed;
+  verify execution result and reported version after its next online poll.
 
 ## 2026-09-17 - Six-choice Listen practice
 
