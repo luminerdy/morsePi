@@ -44,6 +44,18 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_corrupt_message_does_not_block_students_daily_or_inbox(self):
+        path = self.student_file("pappy", "message_inbox") / ("a" * 32 + ".json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"")
+        for route in ["/touch/students", "/touch/daily", "/touch/messages"]:
+            self.assertEqual(self.client.get(route).status_code, 200, route)
+        response = self.client.post("/touch/students", data={"action": "select", "student_id": "pappy", "next": "/touch/daily"}, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        with patch.object(app_module, "admin_session_active", return_value=True):
+            self.assertIn("Owner review needed", self.client.get("/touch/system").text)
+        self.assertEqual(path.read_bytes(), b"")
+
     def test_recognition_uses_six_choices_without_typed_answer_on_both_layouts(self):
         for path in [f"{layout}?mode={mode}" for layout in ["/practice", "/touch/practice/run"] for mode in ["read", "listen"]]:
             response = self.client.get(path)

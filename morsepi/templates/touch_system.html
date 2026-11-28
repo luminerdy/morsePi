@@ -84,9 +84,15 @@
                     </strong>
                 </div>
                 <div class="touch-system-card">
+                    {% if message_recovery_count %}
+                    <span>Message recovery</span>
+                    <strong>{{ message_recovery_count }} preserved</strong>
+                    <em>Owner review needed</em>
+                    {% else %}
                     <span>Tools</span>
                     <strong>{% if system.nmcli_available %}nmcli{% else %}No nmcli{% endif %}</strong>
                     <em>{% if system.iwgetid_available %}Wi-Fi check OK{% else %}No iwgetid{% endif %}</em>
+                    {% endif %}
                 </div>
                 <div class="touch-system-card">
                     <span>Keyboard</span>

@@ -4,6 +4,12 @@ User-facing changes from the product-documentation transition onward.
 Earlier development history is in the [project log](docs/PROJECT_PLAN.md).
 These dated entries are not numbered release tags.
 
+## 2026-11-28
+
+- A damaged message no longer blocks student selection, Daily, or healthy
+  message listings. Admin System flags preserved messages for owner review.
+  Corrupt message copies cannot be silently overwritten by retries or sync.
+
 ## 2026-09-17
 
 - Listen now offers six letter choices with similar patterns and varied
