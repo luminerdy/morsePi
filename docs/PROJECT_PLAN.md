@@ -9,6 +9,13 @@ This file is the dated development log. Current priorities live in the
 - Added dedicated morsepi Plymouth theme so pix package updates do not overwrite
   the artwork. Installer retains backups, fits artwork, and reports initramfs errors.
 - Artwork installation status will be recorded separately from app rollout.
+- Both local stations updated to release 110d0ad. Wallpaper v2 installed on both.
+  Visiting station: dedicated theme selected, splash v1 installed, initramfs
+  rebuilt. No reboot performed; visual boot confirmation remains outstanding.
+  Pappy: boot theme pending administrator authorization (no local password file).
+- Superseded queued remote recovery job with `morsepi-artwork-astrid-liara-20261128`
+  targeting 110d0adca14e7ce8333aab79d89de429c6dbb6e3. This delivers project files;
+  it does not automatically perform the privileged theme installation.
 
 ## 2026-11-28 - Recover blocked student launch
 
