@@ -167,6 +167,7 @@ def action_command(action, app_dir=DEFAULT_APP_DIR):
         "backup-data": (["python3", "scripts/backup_data.py", "--label", "remote"], DEFAULT_APP_DIR),
         "write-status": (["python3", "scripts/station_status.py"], DEFAULT_APP_DIR),
         "restart-app": (["systemctl", "--user", "restart", DEFAULT_APP_SERVICE], None),
+        "repair-browser": (["systemctl", "--user", "start", "morse-station-browser-repair.service"], None),
     }
     return commands.get(action)
 

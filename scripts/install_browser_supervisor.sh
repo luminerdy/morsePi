@@ -15,6 +15,7 @@ fi
 mkdir -p "$UNIT_DIR" "$BIN_DIR"
 install -m 0755 "$APP_DIR/systemd/start-morse-browser.sh" "$BIN_DIR/start-morse-browser.sh"
 install -m 0644 "$APP_DIR/systemd/morse-station-browser.service" "$UNIT_DIR/$SERVICE"
+install -m 0644 "$APP_DIR/systemd/morse-station-browser-repair.service" "$UNIT_DIR/morse-station-browser-repair.service"
 
 systemctl --user daemon-reload
 systemctl --user enable "$SERVICE"
@@ -46,6 +47,15 @@ if [ "$START_SERVICE" -eq 1 ]; then
         echo "Supervised Morse browser did not become active; legacy autostart was preserved." >&2
         exit 1
     fi
+    # A process that survives one probe may still be in a crash/restart loop.
+    stable_pid="$(systemctl --user show "$SERVICE" -p MainPID --value)"
+    for _ in $(seq 1 10); do
+        sleep 1
+        if ! browser_is_ready || [ "$(systemctl --user show "$SERVICE" -p MainPID --value)" != "$stable_pid" ]; then
+            echo "Kiosk did not remain stable; update must not report success." >&2
+            exit 1
+        fi
+    done
 fi
 
 LABWC_AUTOSTART="$USER_HOME/.config/labwc/autostart"

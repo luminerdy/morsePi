@@ -5537,6 +5537,10 @@ def touch_system_action():
 
     action = request.form.get("action", "")
 
+    if action == "repair-browser":
+        result = run_system_command(["systemctl", "--user", "start", "--no-block", "morse-station-browser-repair.service"])
+        return redirect(url_for("touch_system", **({"system_status": "browser-repair-started"} if result["ok"] else {"system_error": "browser-repair-failed"})))
+
     if action == "restart-wifi":
         if not shutil.which("nmcli"):
             return redirect(url_for("touch_system", system_error="missing-nmcli"))

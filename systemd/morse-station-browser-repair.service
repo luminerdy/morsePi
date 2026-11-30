@@ -1,0 +1,7 @@
+[Unit]
+Description=Preserve and recreate Morse kiosk browser profile
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/morse/morse-station/scripts/browser_recovery.py --repair
+TimeoutStartSec=90

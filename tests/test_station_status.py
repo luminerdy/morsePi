@@ -5,10 +5,20 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-from scripts.station_status import build_status, latest_update_summary, main, queue_update_activity, write_status
+from scripts.station_status import build_status, health_summary, latest_update_summary, main, queue_update_activity, write_status
 
 
 class StationStatusTests(unittest.TestCase):
+    def test_health_excludes_browser_contents_and_backup_paths(self):
+        recovery = {"status": "fresh-profile-requested", "attempted": True,
+                    "preserved_profile": "private-path", "cookies": "secret"}
+        with mock.patch("scripts.station_status.run_command", return_value={"ok": True, "output": "0"}), mock.patch.object(Path, "read_text", return_value=json.dumps(recovery)):
+            health = health_summary()
+        self.assertEqual(health["browser_restarts"], "0")
+        self.assertTrue(health["browser_recovery"]["attempted"])
+        self.assertNotIn("private-path", json.dumps(health))
+        self.assertNotIn("secret", json.dumps(health))
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.base = Path(self.temp_dir.name)

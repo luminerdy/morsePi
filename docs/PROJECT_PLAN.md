@@ -3,12 +3,48 @@
 This file is the dated development log. Current priorities live in the
 [product roadmap](product/ROADMAP.md); older entries may be superseded.
 
+## 2026-11-30 - Remote station update and browser recovery
+
+### Prevention follow-up
+
+- Added one-shot preserved-profile browser recovery after three crashes in five
+  minutes; normal stops do not reset profiles. Student data stays untouched.
+- Added gated Repair Screen and fixed IoT repair action, plus ten-second stable
+  Chromium checks for repairs and browser installation during updates.
+- Status uploads now include safe browser recovery/restart, free disk and timer
+  diagnostics. Pappy timer audit shows scheduled maintenance is active.
+- Focused route/recovery/status/systemd/IoT tests passed; 800x480 Admin render
+  confirms Repair Screen fits. Deployment verification to be recorded below.
+- Follow-ups: dedicated health-detail view, offline remote repair rehearsal,
+  privileged artwork helper review. Astrid/Liara SSH at .153 refused connection
+  during this work; do not interpret that as a completed remote rollout.
+- Recovery runbook: [Browser recovery](administration/BROWSER_RECOVERY.md).
+
+- Visiting Astrid/Liara station matched its original trusted SSH identity.
+  Existing Chromium profile repeatedly crashed (zygote startup); clean-profile
+  graphical test succeeded. Preserved old profile as chromium-recovery-20261130
+  under the user's config directory and recreated the browser profile only.
+- Initial update safely rolled back when browser supervision failed. Retry
+  installed release 110d0ad, app/browser healthy with zero browser restarts.
+  AWS job morsepi-artwork-astrid-liara-20261128 reports SUCCEEDED.
+- Both students reach Daily (HTTP 200); on-Pi temporary-data message recovery
+  tests pass. No student progress reset. Original profile fault remains unknown.
+- Installed wallpaper v2 and dedicated morsepi splash v1; rebuilt initramfs.
+  No reboot performed. Visual splash confirmation remains a user test.
+
 ## 2026-11-28 - Four-operator artwork
 
 - Selected version 1 for splash and version 2 for wallpaper (rightmost two swapped).
 - Added dedicated morsepi Plymouth theme so pix package updates do not overwrite
   the artwork. Installer retains backups, fits artwork, and reports initramfs errors.
 - Artwork installation status will be recorded separately from app rollout.
+- Both local stations updated to release 110d0ad. Wallpaper v2 installed on both.
+  Visiting station: dedicated theme selected, splash v1 installed, initramfs
+  rebuilt. No reboot performed; visual boot confirmation remains outstanding.
+  Pappy: boot theme pending administrator authorization (no local password file).
+- Superseded queued remote recovery job with `morsepi-artwork-astrid-liara-20261128`
+  targeting 110d0adca14e7ce8333aab79d89de429c6dbb6e3. This delivers project files;
+  it does not automatically perform the privileged theme installation.
 
 ## 2026-11-28 - Recover blocked student launch
 

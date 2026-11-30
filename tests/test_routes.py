@@ -44,6 +44,16 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_browser_repair_requires_admin_and_uses_fixed_service(self):
+        with patch.object(app_module, "legacy_or_session_admin_authorized", return_value=False), patch.object(app_module, "run_system_command") as run:
+            response = self.client.post("/touch/system/action", data={"action": "repair-browser"})
+            self.assertIn("admin-session", response.location)
+            run.assert_not_called()
+        with patch.object(app_module, "legacy_or_session_admin_authorized", return_value=True), patch.object(app_module, "run_system_command", return_value={"ok": True}) as run:
+            response = self.client.post("/touch/system/action", data={"action": "repair-browser"})
+            self.assertIn("browser-repair-started", response.location)
+            run.assert_called_once_with(["systemctl", "--user", "start", "--no-block", "morse-station-browser-repair.service"])
+
     def test_corrupt_message_does_not_block_students_daily_or_inbox(self):
         path = self.student_file("pappy", "message_inbox") / ("a" * 32 + ".json")
         path.parent.mkdir(parents=True, exist_ok=True)
