@@ -19,6 +19,18 @@ This file is the dated development log. Current priorities live in the
   privileged artwork helper review. Astrid/Liara SSH at .153 refused connection
   during this work; do not interpret that as a completed remote rollout.
 - Recovery runbook: [Browser recovery](administration/BROWSER_RECOVERY.md).
+- Rollout verified: release `444d011` installed successfully on Pappy and the
+  visiting station. Both browsers active with zero restarts; student selection
+  returns HTTP 200. Three temporary-profile tests passed on each Pi.
+- Pappy's actual adult repair service completed successfully, preserving its
+  profile; browser remained active and the student page returned 200 afterward.
+  Expanded health status uploaded successfully to S3. No reboot or student reset.
+- GitHub Linux CI passed for `b798042`. Local focused tests passed; full Windows
+  discovery was interrupted by the existing Git environment issue in updater
+  diagnostics (`GIT_CONFIG_VALUE_0` missing), so no full local pass is claimed.
+- Visiting station became reachable again and has valid maintenance timer next
+  runs. Campbell rollout is not verified; normal release polling can install this
+  cumulative release once connected. Dedicated touch health view remains pending.
 
 - Visiting Astrid/Liara station matched its original trusted SSH identity.
   Existing Chromium profile repeatedly crashed (zygote startup); clean-profile
