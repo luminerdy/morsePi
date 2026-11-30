@@ -11,6 +11,11 @@ files only carry *(Delta: …)* notes, not status history.
 
 ## Changes landed since baseline
 
+- 2026-11-30: Added bounded browser profile recovery, Admin Repair Screen,
+  scoped IoT repair action, ten-second browser stability checks, and safe
+  health telemetry. Full remote fault rehearsal and a dedicated health view
+  remain rollout follow-ups; telemetry is not proof of current connectivity.
+
 - 2026-11-28: Isolate unreadable individual messages during listing while keeping
   direct reads/updates fail-closed; Admin recovery warning and preserved evidence.
   Automated cloud recovery is intentionally not implemented.

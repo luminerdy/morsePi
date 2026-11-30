@@ -5,6 +5,21 @@ This file is the dated development log. Current priorities live in the
 
 ## 2026-11-30 - Remote station update and browser recovery
 
+### Prevention follow-up
+
+- Added one-shot preserved-profile browser recovery after three crashes in five
+  minutes; normal stops do not reset profiles. Student data stays untouched.
+- Added gated Repair Screen and fixed IoT repair action, plus ten-second stable
+  Chromium checks for repairs and browser installation during updates.
+- Status uploads now include safe browser recovery/restart, free disk and timer
+  diagnostics. Pappy timer audit shows scheduled maintenance is active.
+- Focused route/recovery/status/systemd/IoT tests passed; 800x480 Admin render
+  confirms Repair Screen fits. Deployment verification to be recorded below.
+- Follow-ups: dedicated health-detail view, offline remote repair rehearsal,
+  privileged artwork helper review. Astrid/Liara SSH at .153 refused connection
+  during this work; do not interpret that as a completed remote rollout.
+- Recovery runbook: [Browser recovery](administration/BROWSER_RECOVERY.md).
+
 - Visiting Astrid/Liara station matched its original trusted SSH identity.
   Existing Chromium profile repeatedly crashed (zygote startup); clean-profile
   graphical test succeeded. Preserved old profile as chromium-recovery-20261130

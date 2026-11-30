@@ -45,6 +45,11 @@ def write_update_report(root, status="succeeded", reason="updated", ending_commi
 
 
 class RemoteUpdateIotTests(unittest.TestCase):
+    def test_browser_repair_is_fixed_allowlisted_command(self):
+        self.assertEqual(remote_update_iot.action_command("repair-browser"),
+                         (["systemctl", "--user", "start", "morse-station-browser-repair.service"], None))
+        self.assertIsNone(remote_update_iot.action_command("repair-browser; reboot"))
+
     def test_missing_config_skips_without_aws_or_local_command(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

@@ -3,6 +3,7 @@ import json
 import socket
 import subprocess
 import sys
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,6 +13,7 @@ if __package__ in (None, ""):
 from morsepi.services.family_activity import flush_activity_events, new_activity_event, queue_activity_event
 from morsepi.messaging.message_sync import AwsCliObjectStore
 from morsepi.storage.paths import data_path
+from morsepi.storage.durable_storage import atomic_write_json
 from scripts.backup_data import DEFAULT_CONFIG_PATH, load_station_config, resolve_station_id, upload_status_to_s3
 
 
@@ -22,8 +24,8 @@ DEFAULT_UPDATE_STATUS_PATH = data_path("update", "latest_update.json")
 
 def run_command(command):
     try:
-        result = subprocess.run(command, check=False, capture_output=True, text=True)
-    except OSError as error:
+        result = subprocess.run(command, check=False, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as error:
         return {
             "ok": False,
             "output": "",
@@ -115,13 +117,35 @@ def build_status(
         },
         "station_id": station_id,
         "update": latest_update_summary(update_status_path),
+        "health": health_summary(),
+    }
+
+
+def health_summary():
+    timers = {}
+    for name in ("sync", "update", "message-sync", "remote-update", "backup"):
+        result = run_command(["systemctl", "--user", "show", f"morse-station-{name}.timer",
+                              "-p", "ActiveState", "-p", "NextElapseUSecMonotonic", "-p", "NextElapseUSecRealtime"])
+        timers[name] = dict(line.split("=", 1) for line in result["output"].splitlines() if "=" in line)
+    restart = run_command(["systemctl", "--user", "show", "morse-station-browser.service", "-p", "NRestarts", "--value"])
+    try:
+        recovery = json.loads((Path.home() / ".local/state/morsepi-browser/recovery.json").read_text())
+    except (OSError, ValueError):
+        recovery = {}
+    if not isinstance(recovery, dict):
+        recovery = {}
+    return {
+        "browser_restarts": restart["output"] if restart["ok"] else "unknown",
+        "browser_recovery": {key: recovery.get(key) for key in ("status", "attempted", "updated_at", "last_result")},
+        "disk_free_mb": shutil.disk_usage(Path.home()).free // (1024 * 1024),
+        "timers": timers,
     }
 
 
 def write_status(status, output_path=DEFAULT_OUTPUT_PATH):
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(status, indent=2, sort_keys=True), encoding="utf-8")
+    atomic_write_json(output_path, status)
     return output_path
 
 

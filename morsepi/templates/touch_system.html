@@ -133,6 +133,8 @@
                             Wi-Fi restart started.
                         {% elif system_status_message == "desktop-opening" %}
                             Closing kiosk. Desktop should appear.
+                        {% elif system_status_message == "browser-repair-started" %}
+                            Screen repair started. Practice data is preserved.
                         {% elif system_status_message == "keyboard-opening" %}
                             On-screen keyboard is opening.
                         {% elif system_status_message == "update-started" %}
@@ -162,6 +164,8 @@
                             Keyboard app is missing.
                         {% elif system_error == "update-start-failed" %}
                             Update could not start.
+                        {% elif system_error == "browser-repair-failed" %}
+                            Screen repair could not start.
                         {% elif system_error == "sync-start-failed" %}
                             Sync could not start.
                         {% else %}
@@ -179,6 +183,7 @@
                         <button type="submit" name="action" value="sync-now" class="button secondary">Sync Now</button>
                         <button type="submit" name="action" value="restart-wifi" class="button secondary">Restart Wi-Fi</button>
                         <button type="submit" name="action" value="exit-kiosk" class="button danger-button">Exit Kiosk</button>
+                        <button type="submit" name="action" value="repair-browser" class="button secondary">Repair Screen</button>
                     </div>
                 </form>
             </section>

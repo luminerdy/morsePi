@@ -9,6 +9,7 @@ Type=simple
 Environment=XDG_RUNTIME_DIR=%t
 Environment=WAYLAND_DISPLAY=wayland-0
 ExecStart=/home/morse/bin/start-morse-browser.sh
+ExecStopPost=/usr/bin/python3 /home/morse/morse-station/scripts/browser_recovery.py
 Restart=always
 RestartSec=5
 TimeoutStopSec=10

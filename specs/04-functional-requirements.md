@@ -401,6 +401,16 @@ from the current code (legacy status per requirement is tracked in
   self-update could not execute newly fetched installer logic heals on the
   next update check. An intentionally stopped, already-installed browser SHALL
   remain stopped during that preflight.
+  *(Delta: 2026-11-30)* Three unexpected crashes within five minutes MAY
+  trigger one automatic Chromium profile replacement. The original profile
+  SHALL be preserved, student files SHALL remain untouched, and further
+  failures SHALL require owner review. Normal stops and launcher prerequisite
+  failures SHALL NOT reset profiles. Admin sessions and the fixed IoT
+  `repair-browser` action MAY explicitly request another preserved-profile
+  repair. Repair and update browser checks SHALL require ten seconds of stable
+  Chromium process identity. Status uploads SHALL include restart count,
+  recovery state, free disk space and maintenance timer scheduling fields,
+  without browser contents or private profile paths.
 - **FR-063** *(V1)* Signal Drop SHALL provide kid-facing Send and Read games
   using only the current student's active letters. Send SHALL show falling
   letters and accept physical-keyer or spacebar Morse; Read SHALL show falling
