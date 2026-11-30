@@ -3,6 +3,20 @@
 This file is the dated development log. Current priorities live in the
 [product roadmap](product/ROADMAP.md); older entries may be superseded.
 
+## 2026-11-30 - Remote station update and browser recovery
+
+- Visiting Astrid/Liara station matched its original trusted SSH identity.
+  Existing Chromium profile repeatedly crashed (zygote startup); clean-profile
+  graphical test succeeded. Preserved old profile as chromium-recovery-20261130
+  under the user's config directory and recreated the browser profile only.
+- Initial update safely rolled back when browser supervision failed. Retry
+  installed release 110d0ad, app/browser healthy with zero browser restarts.
+  AWS job morsepi-artwork-astrid-liara-20261128 reports SUCCEEDED.
+- Both students reach Daily (HTTP 200); on-Pi temporary-data message recovery
+  tests pass. No student progress reset. Original profile fault remains unknown.
+- Installed wallpaper v2 and dedicated morsepi splash v1; rebuilt initramfs.
+  No reboot performed. Visual splash confirmation remains a user test.
+
 ## 2026-11-28 - Four-operator artwork
 
 - Selected version 1 for splash and version 2 for wallpaper (rightmost two swapped).
