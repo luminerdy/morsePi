@@ -1,5 +1,37 @@
 # Family Morse Messaging
 
+## Holiday typing and keying
+
+The new composer is enabled by the station-local
+`holiday_messaging_enabled: true` setting. After installing compatible software,
+run `python3 scripts/enable_holiday_messaging.py`, or issue the fixed IoT action
+`enable-holiday-messaging`. Activation backs up the configuration. Deploy the
+updated cloud router before enabling stations. Leave the setting absent/false
+to retain the existing composer and curriculum access gate.
+
+Enabled named operators can open Messages immediately. The in-app keyboard
+offers letters and a 123/ABC switch. Known uses signals active for both operators;
+All permits A-Z and 0-9. The choice is remembered per student. Messages allow
+three words and 20 letters/digits total, excluding spaces. Drafts save during
+typing; stale browser edits are rejected instead of overwriting newer text.
+
+Choose Key Each Word, key a complete correct word, then advance. Show Code and
+Play Word provide help immediately. The server requires every word correct
+before sending; continuing after three misses is no longer supported, including
+for existing assisted drafts. Editing a word invalidates its completion;
+structural changes reset all words. Unchanged words at the same positions retain
+their work. Received messages use playback, signal choices, and hints; unfamiliar
+signals offer Show Me. Messaging still does not grant curriculum mastery.
+
+All messages carry `mode: all`. Known uses the legacy wire representation with
+no mode field, interpreted as Known. All and messages containing digits require
+fresh capability evidence from every approved receiver station, since cloud
+delivery copies an inbox to all of those stations. This can leave a recipient
+waiting until an additional approved station is updated and active. Missing
+evidence keeps new message types unavailable; it does not discard existing mail.
+
+The sections below describe the legacy composer when holiday typing is disabled.
+
 ## Student identity
 
 Messages retain the legacy sender and recipient IDs used in existing paths,

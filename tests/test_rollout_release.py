@@ -24,6 +24,9 @@ class RolloutReleaseTests(unittest.TestCase):
             ("lab", "10.10.10.200"),
         ], targets)
 
+    def test_custom_host_alone_does_not_update_default_stations(self):
+        self.assertEqual([("pappy", "10.10.10.144")], station_targets(None, ["pappy=10.10.10.144"]))
+
     def test_station_targets_rejects_unknown_station(self):
         with self.assertRaises(ValueError):
             station_targets(["unknown"], None)

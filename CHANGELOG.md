@@ -4,6 +4,14 @@ User-facing changes from the product-documentation transition onward.
 Earlier development history is in the [project log](docs/PROJECT_PLAN.md).
 These dated entries are not numbered release tags.
 
+## Unreleased
+
+- Optional holiday messaging adds a touchscreen keyboard, Known/All signals,
+  and letters/numbers within three words and 20 characters. Each word must be
+  keyed correctly before sending; immediate hints and playback provide help.
+- Receiver compatibility checks and a backup-first activation action support
+  staged station updates. Custom-host rollouts now target only specified hosts.
+
 ## 2026-11-28
 
 - A damaged message no longer blocks student selection, Daily, or healthy

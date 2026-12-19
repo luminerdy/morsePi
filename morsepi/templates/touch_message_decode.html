@@ -4,7 +4,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Decode Message - Pappy's Internet Telegraph</title>
     <link rel="stylesheet" href="/static/style.css?v=20260802-1">
-    <link rel="stylesheet" href="/static/touch.css?v=20260915-read">
+    <link rel="stylesheet" href="/static/touch.css?v=20261219-messages">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body class="touch-ui"
@@ -35,7 +35,7 @@
 
             {% if not completed %}
                 <section class="touch-message-panel touch-decode-choices">
-                    <span>Choose The Letter</span>
+                    <span>Choose The Signal</span>
                     <div>
                         {% for letter in choices %}
                             <form method="post" action="/touch/messages/inbox/{{ message.message_id }}/answer">
@@ -56,6 +56,7 @@
                     <form method="post" action="/touch/messages/inbox/{{ message.message_id }}/hint">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="position" value="{{ position }}">
+                        {% if unfamiliar %}<button class="button secondary" type="submit" name="reveal" value="1">Show Me</button>{% endif %}
                         <button class="button secondary" type="submit">{% if hint_level == 0 %}Slower Hint{% elif hint_level == 1 %}Show Morse{% else %}Reveal Letter{% endif %}</button>
                     </form>
                 {% else %}
@@ -64,6 +65,6 @@
             </section>
         </main>
     </div>
-<script src="/static/app.js?v=20260908-security"></script>
+<script src="/static/app.js?v=20261219-messages"></script>
 </body>
 </html>

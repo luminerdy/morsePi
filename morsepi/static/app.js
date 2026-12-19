@@ -2353,6 +2353,7 @@ async function submitMessageKeyAttempt(actualMorse) {
             body: JSON.stringify({
                 recipient_id: panel.dataset.recipientId || "",
                 word_index: Number(panel.dataset.wordIndex),
+                revision: panel.dataset.revision,
                 actual_morse: normalized,
                 elapsed_ms: elapsedMs,
                 timing_events: keyboardKeyerActive ? keyboardTimingEvents : []
@@ -2368,14 +2369,11 @@ async function submitMessageKeyAttempt(actualMorse) {
             return;
         }
 
+        if (result.revision) panel.dataset.revision = result.revision;
         renderMessageKeyLetterResults(result);
         const hint = document.querySelector("[data-message-key-hint]");
-        const continueButton = document.querySelector("[data-message-key-continue]");
         if (hint) {
             hint.disabled = false;
-        }
-        if (continueButton) {
-            continueButton.disabled = !result.can_continue;
         }
 
         if (result.correct) {
@@ -2440,6 +2438,7 @@ async function messageKeyAction(panel, action) {
         body: JSON.stringify({
             recipient_id: panel.dataset.recipientId || "",
             word_index: Number(panel.dataset.wordIndex),
+            revision: panel.dataset.revision,
             action
         })
     });
@@ -2448,6 +2447,7 @@ async function messageKeyAction(panel, action) {
         setMessageKeyFeedback(result.message || "That action is not ready yet.", true);
         return null;
     }
+    if (result.revision) panel.dataset.revision = result.revision;
     return result;
 }
 
@@ -2456,7 +2456,6 @@ function initializeMessageKeying(panel) {
     const check = document.querySelector("[data-message-key-check]");
     const retry = document.querySelector("[data-message-key-retry]");
     const hint = document.querySelector("[data-message-key-hint]");
-    const continueButton = document.querySelector("[data-message-key-continue]");
 
     if (check) {
         check.addEventListener("click", () => submitMessageKeyAttempt(messageKeyCurrentMorse()));
@@ -2482,20 +2481,7 @@ function initializeMessageKeying(panel) {
             }
         });
     }
-    if (continueButton) {
-        continueButton.addEventListener("click", async () => {
-            continueButton.disabled = true;
-            const result = await messageKeyAction(panel, "continue-with-help");
-            if (result) {
-                setMessageKeyFeedback("Good effort. Moving to the next step.");
-                window.setTimeout(() => {
-                    window.location.href = result.next_url;
-                }, 1200);
-            } else {
-                continueButton.disabled = false;
-            }
-        });
-    }
+
 }
 
 function initializeMessageControls() {
@@ -2522,7 +2508,7 @@ function initializeMessageControls() {
                 await csrfFetch("/touch/messages/play-draft", {
                     method: "POST",
                     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                    body: new URLSearchParams({ recipient_id: button.dataset.recipientId || "" })
+                    body: new URLSearchParams({ recipient_id: button.dataset.recipientId || "", scope: button.dataset.scope || "message" })
                 });
             } finally {
                 button.disabled = false;
@@ -2639,3 +2625,97 @@ async function csrfFetch(resource, options = {}) {
     }
     return response;
 }
+// Save typing in order. Navigation waits for the final saved revision.
+document.addEventListener("DOMContentLoaded", () => {
+    const panel = document.querySelector("[data-type-message]");
+    if (!panel) return;
+    const form = document.getElementById("messageTypeForm");
+    const text = document.getElementById("messageTypedText");
+    const status = document.getElementById("messageTypeStatus");
+    const allowed = panel.dataset.allowed;
+    let lastSaved = text.value;
+    let saving = null;
+    let timer;
+    let leaving = false;
+    function validate(value) {
+        const normalized = value.toUpperCase();
+        const characters = normalized.replace(/\s/g, "");
+        if ([...characters].some(c => !allowed.includes(c))) return "Choose All or remove signals you do not both know.";
+        if (characters.length > 20) return "Use 20 letters or numbers or fewer.";
+        if (normalized.trim().split(/\s+/).filter(Boolean).length > 3) return "Use 3 words or fewer.";
+        return "";
+    }
+    function describe(message = "") {
+        const count = text.value.replace(/\s/g, "").length;
+        const words = text.value.trim().split(/\s+/).filter(Boolean).length;
+        status.textContent = `${words}/3 words · ${count}/20 letters or numbers. ${message}`;
+    }
+    async function save() {
+        clearTimeout(timer);
+        if (saving) { await saving; return save(); }
+        if (text.value === lastSaved) return;
+        const error = validate(text.value);
+        if (error) throw new Error(error);
+        const snapshot = text.value;
+        const body = new FormData(form);
+        saving = (async () => {
+            const response = await csrfFetch(form.getAttribute("action"), {method: "POST", headers: {Accept: "application/json"}, body});
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.message || "Could not save. Try again.");
+            form.elements.revision.value = result.revision;
+            lastSaved = snapshot;
+            describe("Saved.");
+        })();
+        try { await saving; } finally { saving = null; }
+        if (text.value !== lastSaved) await save();
+    }
+    let previous = text.value;
+    function changed() {
+        const error = validate(text.value);
+        if (error && text.value.length >= previous.length) { text.value = previous; describe(error); return; }
+        text.value = text.value.toUpperCase();
+        previous = text.value;
+        describe(error || "Saving…");
+        clearTimeout(timer);
+        if (error) return;
+        timer = setTimeout(() => save().catch(e => describe(e.message)), 250);
+    }
+    panel.querySelectorAll("[data-type-character]").forEach(button => button.addEventListener("click", () => {
+        const start = text.selectionStart;
+        text.setRangeText(button.dataset.typeCharacter, start, text.selectionEnd, "end");
+        changed();
+    }));
+    panel.querySelector("[data-keyboard-toggle]").addEventListener("click", event => {
+        const digits = panel.querySelector("[data-keyboard-digits]");
+        digits.hidden = !digits.hidden;
+        panel.querySelectorAll("[data-keyboard-letters]").forEach(row => {row.hidden = !digits.hidden;});
+        event.target.textContent = digits.hidden ? "123" : "ABC";
+    });
+    panel.querySelector("[data-type-backspace]").addEventListener("click", () => {
+        const start = text.selectionStart;
+        text.setRangeText("", start === text.selectionEnd ? Math.max(0, start - 1) : start, text.selectionEnd, "end");
+        changed();
+    });
+    panel.querySelector("[data-type-clear]").addEventListener("click", () => {text.value = ""; changed();});
+    text.addEventListener("input", changed);
+    document.addEventListener("submit", async event => {
+        if (leaving) return;
+        const target = event.target;
+        if (target !== form && !target.classList.contains("message-mode-switch")) return;
+        event.preventDefault();
+        const submitter = event.submitter;
+        try {
+            await save();
+            leaving = true;
+            target.requestSubmit(submitter);
+        } catch (error) { describe(error.message); }
+    });
+    document.querySelectorAll("a[href]").forEach(link => link.addEventListener("click", async event => {
+        event.preventDefault();
+        try { await save(); window.location.href = link.href; } catch (error) { describe(error.message); }
+    }));
+    window.addEventListener("beforeunload", event => {
+        if (text.value !== lastSaved) {event.preventDefault(); event.returnValue = "";}
+    });
+    describe();
+});

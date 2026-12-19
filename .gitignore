@@ -32,6 +32,7 @@ data/backups/
 data/student_backups/
 data/identity_migration_backups/
 data/message_sync/
+data/config_backups/
 dist/
 # Historical family media retained locally, not for future publication.
 docs/screenshots/current-app-2026-07-04/*.png

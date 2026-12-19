@@ -1151,7 +1151,7 @@
 }
 
 .touch-message-key-code.hidden::after {
-    content: "Try once to unlock the code";
+    content: "Tap Show Code for help";
     visibility: visible;
     font-size: 14px;
 }
@@ -3410,3 +3410,27 @@
         animation: none;
     }
 }
+
+/* Holiday message typing on the station touchscreen. */
+.message-mode-switch {display:flex; align-items:center; gap:8px; padding:8px 0; flex-wrap:wrap}
+.message-mode-switch [aria-pressed="true"] {outline:3px solid #e4b354}
+.message-type-layout {max-width:900px; margin:auto}
+.message-type-layout textarea {box-sizing:border-box; width:100%; font:700 24px monospace; resize:none; padding:8px}
+#messageTypeStatus {min-height:28px; padding:4px; font-size:16px}
+.message-touch-keyboard > div {display:flex; justify-content:center; gap:5px; margin:5px 0}
+.message-touch-keyboard button {min-width:44px; min-height:44px; flex:1; font-size:20px; font-weight:700; border-radius:8px; touch-action:manipulation}
+.message-touch-keyboard button:disabled {opacity:.3}
+.message-type-actions {display:flex; justify-content:space-between; gap:10px; margin:10px 0}
+
+.touch-screen.message-type-screen {grid-template-rows:54px 40px minmax(0,1fr)}
+.message-type-screen .message-mode-switch {padding:0; margin:0; flex-wrap:nowrap}
+.message-mode-switch .button {min-height:38px; padding:6px 18px; font-size:18px}
+.message-mode-switch small {font-size:15px}
+.message-type-layout {width:100%; min-height:0}
+.message-type-layout form {display:grid; grid-template-rows:18px 52px 26px 192px 44px; gap:4px}
+.message-type-layout textarea {margin:0; font-size:22px; padding:6px}
+#messageTypeStatus {font-size:15px; line-height:20px; padding:2px; min-height:0}
+.message-touch-keyboard > div {margin:0 0 4px; height:44px}
+.message-touch-keyboard [hidden] {display:none !important}
+.message-type-actions {margin:0}
+.message-type-actions .button {min-height:44px; padding:6px 20px}
