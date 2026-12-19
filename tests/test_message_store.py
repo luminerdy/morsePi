@@ -21,6 +21,17 @@ from morsepi.messaging.message_store import (
 
 
 class MessageStoreTests(unittest.TestCase):
+    def test_digits_share_character_limits_and_decode_choices(self):
+        self.assertEqual("HI 2026", normalize_message_text("hi 2026"))
+        for invalid in ("9" * 21, "1 2 3 4", "HI!", "CAF\u00c9"):
+            with self.assertRaises(MessageValidationError):
+                normalize_message_text(invalid)
+        message = create_message("pappy", "astrid", "pappy-test", "2", ["2"], mode="all")
+        self.assertIn("2", choice_letters("2", ["E", "T", "A"]))
+        decoded, result = answer_message(message, 0, "2")
+        self.assertTrue(result["completed"])
+        self.assertEqual(["2"], decoded_words(decoded))
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.data_dir = Path(self.temp_dir.name) / "data"

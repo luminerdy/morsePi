@@ -42,6 +42,48 @@ class MemoryObjectStore:
 
 
 class CloudMessageTests(unittest.TestCase):
+    def test_known_wire_payload_remains_compatible_and_bad_capabilities_are_rejected(self):
+        from morsepi.messaging.message_cloud import validate_learning_summary
+        message = create_message("pappy", "astrid", "pappy-test-station", "ME", self.active, mode="known")
+        self.assertNotIn("mode", cloud_message_from_local(message))
+        for value in (None, "all-v1", ["unknown"], ["all-v1", "all-v1"]):
+            summary = new_learning_summary("astrid", "astrid-liara-station", self.active)
+            summary["message_capabilities"] = value
+            with self.assertRaises(MessageValidationError):
+                validate_learning_summary(summary)
+
+    def test_all_message_digits_require_every_receiver_station_to_support_update(self):
+        from morsepi.messaging.message_cloud import validate_cloud_message, validate_station_inbox_message
+        self.publish_snapshot("pappy", "pappy-test-station")
+        self.publish_snapshot("astrid", "pappy-test-station")
+        self.publish_snapshot("astrid", "astrid-liara-station")
+        message = create_message("pappy", "astrid", "pappy-test-station", "HI 2",
+                                 list("HI2"), mode="all")
+        payload = cloud_message_from_local(message)
+        key = f"stations/pappy-test-station/messages/outbox/{message['message_id']}.json"
+        self.store.put_json(key, payload)
+        with self.assertRaisesRegex(MessageValidationError, "update"):
+            route_key(self.store, key)
+        # One capable station is insufficient when the inbox fans out to both.
+        for station in ("pappy-test-station", "astrid-liara-station"):
+            snapshot_key = f"stations/{station}/snapshots/students/astrid.json"
+            self.store.put_json(snapshot_key, new_learning_summary("astrid", station, self.active, all_messages=True))
+            route_key(self.store, snapshot_key)
+            if station == "pappy-test-station":
+                with self.assertRaisesRegex(MessageValidationError, "update"):
+                    route_key(self.store, key)
+        route_key(self.store, key)
+        inbox_key = f"stations/astrid-liara-station/messages/inbox/astrid/{message['message_id']}.json"
+        delivered = self.store.get_json(inbox_key)
+        sender = self.store.get_json("family/student-summaries/pappy.json")
+        recipient = self.store.get_json("family/student-summaries/astrid.json")
+        validated = validate_station_inbox_message(delivered, "astrid", ["pappy", "astrid"], sender, recipient)
+        self.assertEqual("all", local_message_from_cloud(validated)["mode"])
+        self.assertEqual("HI 2", validated["text"])
+        invalid = dict(payload, mode="anything")
+        with self.assertRaises(MessageValidationError):
+            validate_cloud_message(invalid, "pappy-test-station", self.directory, sender, recipient)
+
     def test_receipt_preserves_latest_local_decode_work(self):
         from morsepi.messaging.message_sync import apply_local_receipt
         message, _ = self.cloud_message()

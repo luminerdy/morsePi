@@ -14,6 +14,9 @@ from morsepi.morse.display import morse_visual
 from morsepi.storage.paths import data_path
 from morsepi.messaging.message_store import (
     MessageValidationError,
+    MESSAGE_CHARACTERS,
+    ALL_MESSAGE_CAPABILITY,
+    message_mode,
     advance_hint,
     answer_message,
     append_event as append_message_event,
@@ -199,12 +202,16 @@ def persist_practice_session(response):
     current_student = getattr(g, "current_student", {})
     if current_student and not current_student.get("disposable"):
         try:
-            refresh_local_learning_summary(
-                student_profile_store.DATA_DIR,
-                current_student["id"],
-                current_station_id(),
-                local_active_letters_for_student(current_student["id"]),
-            )
+            holiday = holiday_messaging_enabled()
+            students = configured_local_operator_ids() if holiday else [current_student["id"]]
+            for student_id in students:
+                refresh_local_learning_summary(
+                    student_profile_store.DATA_DIR,
+                    student_id,
+                    current_station_id(),
+                    local_active_letters_for_student(student_id),
+                    all_messages=holiday,
+                )
         except (MessageValidationError, OSError, ValueError):
             pass
 
@@ -557,21 +564,43 @@ def configured_local_operator_ids():
     }
 
 
+def holiday_messaging_enabled():
+    return load_station_config().get("holiday_messaging_enabled") is True
+
+
+def selected_message_mode():
+    if not holiday_messaging_enabled():
+        return "known"
+    preference = load_student_json(g.current_student["id"], "message_preferences.json", {})
+    return message_mode(preference.get("mode", "all"))
+
+
 def message_recipient_options():
     sender_id = g.current_student["id"]
     sender_letters = get_unlocked_practice_letters()
+    mode = selected_message_mode()
     recipients = []
 
     for profile in configured_family_profiles():
         if profile["id"] == sender_id:
             continue
         recipient_letters = active_letters_for_student(profile["id"])
-        allowed = [letter for letter in sender_letters if letter in recipient_letters and letter.isalpha()]
+        allowed = [letter for letter in sender_letters if letter in recipient_letters and letter in MESSAGE_CHARACTERS]
+        summary = load_family_learning_summary(student_profile_store.DATA_DIR, profile["id"])
+        all_ready = (profile["id"] in configured_local_operator_ids()
+                     or ALL_MESSAGE_CAPABILITY in (summary or {}).get("message_capabilities", []))
+        if mode == "all":
+            allowed = list(MESSAGE_CHARACTERS)
+        elif not all_ready:
+            allowed = [letter for letter in allowed if letter.isalpha()]
         recipients.append({
             **profile,
+            "mode": mode,
+            "all_ready": all_ready,
             "active_letters": recipient_letters,
             "allowed_letters": allowed,
-            "eligible": word_practice_unlocked(recipient_letters) and bool(allowed),
+            "eligible": (all_ready if mode == "all" else
+                         bool(allowed) and (holiday_messaging_enabled() or word_practice_unlocked(recipient_letters))),
         })
 
     return recipients
@@ -591,7 +620,7 @@ def message_feature_summary():
     inbox = list_messages(message_inbox_dir(data_dir, student_id))
     outbox = list_messages(message_outbox_dir(data_dir, student_id))
     return {
-        "unlocked": word_practice_unlocked(get_unlocked_practice_letters()),
+        "unlocked": message_page_allowed(),
         "unread": sum(1 for item in inbox if item.get("state") == "available"),
         "inbox": len(inbox),
         "outbox": len(outbox),
@@ -2270,7 +2299,7 @@ def student_badges(overall, daily):
         )
     sent_message = any(event.get("event") == "message_sent" for event in message_events)
     decoded_message = any(event.get("completed") for event in message_events)
-    message_badges_available = word_practice_unlocked(overall.get("active_letters", []))
+    message_badges_available = holiday_messaging_enabled() or word_practice_unlocked(overall.get("active_letters", []))
     if has_request_context() and current_student_disposable():
         message_badges_available = False
 
@@ -4304,7 +4333,7 @@ def start_sync_service():
 
 
 def message_page_allowed():
-    return message_access_allowed() and word_practice_unlocked(get_unlocked_practice_letters())
+    return message_access_allowed() and (holiday_messaging_enabled() or word_practice_unlocked(get_unlocked_practice_letters()))
 
 
 def message_draft_for_recipient(recipient):
@@ -4314,6 +4343,11 @@ def message_draft_for_recipient(recipient):
     if draft.get("recipient_student_id") != recipient["id"]:
         draft = clear_message_draft(data_dir, sender_id, recipient["id"])
     draft.setdefault("pending_space", False)
+    mode = recipient.get("mode", "known")
+    if draft.get("mode", "known") != mode:
+        draft["mode"] = mode
+        draft.pop("keying", None)
+        draft = save_message_draft(data_dir, draft)
     return draft
 
 
@@ -4329,7 +4363,7 @@ def message_keying_state(draft):
     )
     if not valid:
         state = {
-            "version": 1,
+            "version": 2,
             "text": text,
             "started_at": datetime.now(timezone.utc).isoformat(),
             "completed_at": "",
@@ -4350,9 +4384,11 @@ def message_keying_state(draft):
         save_message_draft(student_profile_store.DATA_DIR, draft)
 
     complete = bool(state["words"]) and all(
-        item.get("status") in ("correct", "assisted") and int(item.get("attempts", 0)) >= 1
+        item.get("status") == "correct" and int(item.get("attempts", 0)) >= 1
         for item in state["words"]
     )
+    if not complete:
+        state["completed_at"] = ""
     if complete and not state.get("completed_at"):
         state["completed_at"] = datetime.now(timezone.utc).isoformat()
         save_message_draft(student_profile_store.DATA_DIR, draft)
@@ -4366,7 +4402,7 @@ def message_keying_complete(draft):
 
 def current_message_keying_word(state):
     for index, item in enumerate(state.get("words", [])):
-        if item.get("status") not in ("correct", "assisted"):
+        if item.get("status") != "correct":
             return index, item
     return None, None
 
@@ -4395,7 +4431,12 @@ def mutate_message_draft(draft, action, recipient):
     pending_space = bool(draft.get("pending_space"))
     allowed = recipient["allowed_letters"]
 
-    if action == "append-word":
+    if action == "type-message" and holiday_messaging_enabled():
+        if request.form.get("revision") != draft.get("updated_at"):
+            raise MessageValidationError("Message changed. Reload before editing again.")
+        text = request.form.get("text", "")
+        pending_space = False
+    elif action == "append-word":
         word = str(request.form.get("word") or "").strip().upper()
         if word not in available_message_words(message_word_bank, allowed):
             raise MessageValidationError("That word is not available.")
@@ -4461,9 +4502,25 @@ def mutate_message_draft(draft, action, recipient):
     else:
         raise MessageValidationError("Choose a message action.")
 
-    draft["text"] = normalize_draft_candidate(text, allowed)
+    normalized = normalize_draft_candidate(text, allowed)
+    if normalized != draft.get("text", ""):
+        state = draft.get("keying", {})
+        old_words = state.get("words", [])
+        new_words = normalized.split()
+        if state.get("text") == draft.get("text") and len(old_words) == len(new_words):
+            state["words"] = [
+                item if item.get("word") == word else {
+                    "word": word, "attempts": 0, "status": "pending", "hint_used": False,
+                    "best_letters": [], "last_letters": [], "last_actual_morse": "",
+                }
+                for item, word in zip(old_words, new_words)
+            ]
+            state["text"] = normalized
+            state["completed_at"] = ""
+        else:
+            draft.pop("keying", None)
+    draft["text"] = normalized
     draft["pending_space"] = pending_space
-    draft.pop("keying", None)
     return save_message_draft(student_profile_store.DATA_DIR, draft)
 
 
@@ -4809,7 +4866,7 @@ def touch_message_compose():
     recipient = message_recipient_for_id(request.args.get("to", ""))
     if not recipient or not recipient["eligible"]:
         return render_template(
-            "touch_message_compose.html",
+            "touch_message_type.html" if holiday_messaging_enabled() else "touch_message_compose.html",
             recipient=None,
             recipients=message_recipient_options(),
             draft=None,
@@ -4839,10 +4896,11 @@ def touch_message_compose():
     available_words = available_message_words(message_word_bank, recipient["allowed_letters"])
 
     return render_template(
-        "touch_message_compose.html",
+        "touch_message_type.html" if holiday_messaging_enabled() else "touch_message_compose.html",
         recipient=recipient,
         recipients=message_recipient_options(),
         draft=draft,
+        keyboard_characters=MESSAGE_CHARACTERS,
         tiles=message_tiles(draft.get("text", "")),
         draft_words=draft_words,
         word_tiles=available_words[:6],
@@ -4895,6 +4953,14 @@ def touch_message_draft():
     if not message_page_allowed():
         return redirect(url_for("touch_messages"))
 
+    if request.form.get("action") == "set-mode" and holiday_messaging_enabled():
+        try:
+            mode = message_mode(request.form.get("mode"))
+            atomic_write_json(student_data_path(g.current_student["id"], "message_preferences.json"), {"mode": mode})
+        except MessageValidationError as error:
+            return redirect(url_for("touch_message_compose", error=str(error)))
+        return redirect(url_for("touch_message_compose", to=request.form.get("recipient_id", "")))
+
     recipient = message_recipient_for_id(request.form.get("recipient_id", ""))
     if not recipient or not recipient["eligible"]:
         return redirect(url_for("touch_message_compose", error="Choose an available operator."))
@@ -4903,8 +4969,14 @@ def touch_message_draft():
     try:
         mutate_message_draft(draft, request.form.get("action", ""), recipient)
     except MessageValidationError as error:
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify(message=str(error)), 409
         return redirect(url_for("touch_message_compose", to=recipient["id"], error=str(error)))
 
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(revision=draft["updated_at"], text=draft["text"])
+    if request.form.get("next") == "key":
+        return redirect(url_for("touch_message_key", to=recipient["id"]))
     return redirect(url_for("touch_message_compose", to=recipient["id"]))
 
 
@@ -4988,7 +5060,8 @@ def touch_message_key_result():
         requested_index = -1
     if word_state is None:
         return jsonify({"status": "complete", "next_url": url_for("touch_message_review", to=recipient["id"])})
-    if requested_index != word_index:
+    if (requested_index != word_index or
+            (holiday_messaging_enabled() and data.get("revision") != draft.get("updated_at"))):
         return jsonify({"status": "stale", "next_url": url_for("touch_message_key", to=recipient["id"])}), 409
 
     actual_morse = normalize_word_morse(data.get("actual_morse") or get_current_key_morse())
@@ -5036,16 +5109,17 @@ def touch_message_key_result():
         "effort": True,
     })
     clear_key_state()
-    save_message_draft(student_profile_store.DATA_DIR, draft)
+    draft = save_message_draft(student_profile_store.DATA_DIR, draft)
     complete = message_keying_complete(draft)
     return jsonify({
+        "revision": draft["updated_at"],
         "status": "correct" if correct else "retry",
         "correct": correct,
         "word": word_state["word"],
         "attempts": word_state["attempts"],
         "letter_results": letter_results,
         "best_letters": best_letters,
-        "can_continue": word_state["attempts"] >= 3,
+        "can_continue": False,
         "hint_used": bool(word_state.get("hint_used")),
         "complete": complete,
         "next_url": (
@@ -5073,21 +5147,14 @@ def touch_message_key_action():
         requested_index = -1
     if word_state is None:
         return jsonify({"status": "complete", "next_url": url_for("touch_message_review", to=recipient["id"])})
-    if requested_index != word_index:
+    if (requested_index != word_index or
+            (holiday_messaging_enabled() and data.get("revision") != draft.get("updated_at"))):
         return jsonify({"status": "stale", "next_url": url_for("touch_message_key", to=recipient["id"])}), 409
 
     action = str(data.get("action") or "")
     if action == "show-code":
-        if int(word_state.get("attempts", 0)) < 1:
-            return jsonify({"status": "try-first", "message": "Try the word once before showing its code."}), 400
         word_state["hint_used"] = True
         response = {"status": "shown", "morse": text_to_morse(word_state["word"])}
-    elif action == "continue-with-help":
-        if int(word_state.get("attempts", 0)) < 3:
-            return jsonify({"status": "try-more", "message": "Try three times before continuing with help."}), 400
-        word_state["status"] = "assisted"
-        word_state["completed_at"] = datetime.now(timezone.utc).isoformat()
-        response = {"status": "assisted"}
     else:
         return jsonify({"status": "invalid-action"}), 400
 
@@ -5102,9 +5169,10 @@ def touch_message_key_action():
         "attempts": int(word_state.get("attempts", 0)),
         "effort": action == "continue-with-help",
     })
-    save_message_draft(student_profile_store.DATA_DIR, draft)
+    draft = save_message_draft(student_profile_store.DATA_DIR, draft)
     complete = message_keying_complete(draft)
     response.update({
+        "revision": draft["updated_at"],
         "complete": complete,
         "next_url": (
             url_for("touch_message_review", to=recipient["id"])
@@ -5127,6 +5195,11 @@ def touch_message_play_draft():
         text = validate_message_text(draft.get("text", ""), recipient["allowed_letters"])
     except MessageValidationError as error:
         return jsonify({"status": "invalid", "message": str(error)}), 400
+    if request.form.get("scope") == "word":
+        _, word = current_message_keying_word(message_keying_state(draft))
+        if not word:
+            return jsonify({"status": "complete"}), 400
+        text = word["word"]
     play_in_background(text_to_morse(text))
     return jsonify({"status": "playing"})
 
@@ -5155,6 +5228,7 @@ def touch_message_send():
             recipient["allowed_letters"],
             sender_student_uuid=g.current_student.get("student_uuid", ""),
             recipient_student_uuid=recipient.get("student_uuid", ""),
+            mode=draft.get("mode") if holiday_messaging_enabled() else None,
         )
     except MessageValidationError as error:
         return redirect(url_for("touch_message_compose", to=recipient["id"], error=str(error)))
@@ -5214,6 +5288,7 @@ def touch_message_inbox(message_id):
         decoded_words=message_decoded_words(message),
         position=position,
         choices=message_choice_letters(message["text"][position], active_letters, f"{message_id}:{position}") if position is not None else [],
+        unfamiliar=holiday_messaging_enabled() and position is not None and message["text"][position] not in active_letters,
         hint_level=hint_level,
         hint_morse=text_to_morse(message["text"][position]) if position is not None and hint_level >= 2 else "",
         feedback=request.args.get("feedback", ""),
@@ -5282,6 +5357,9 @@ def touch_message_inbox_hint(message_id):
     was_decoded = message.get("state") == "decoded"
     try:
         updated, result = advance_hint(message, request.form.get("position", "-1"))
+        if request.form.get("reveal") == "1" and holiday_messaging_enabled():
+            while result["level"] < 3:
+                updated, result = advance_hint(updated, request.form.get("position", "-1"))
     except (MessageValidationError, ValueError):
         return redirect(url_for("touch_message_inbox", message_id=message_id))
 

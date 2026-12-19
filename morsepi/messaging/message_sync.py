@@ -121,13 +121,13 @@ def family_summary_path(data_dir, student_id):
     return Path(data_dir) / "message_sync" / "family_summaries" / f"{student_id}.json"
 
 
-def write_local_learning_summary(data_dir, student_id, station_id, active_letters):
-    summary = new_learning_summary(student_id, station_id, active_letters)
+def write_local_learning_summary(data_dir, student_id, station_id, active_letters, all_messages=False):
+    summary = new_learning_summary(student_id, station_id, active_letters, all_messages=all_messages)
     atomic_write_json(local_summary_path(data_dir, student_id), summary)
     return summary
 
 
-def refresh_local_learning_summary(data_dir, student_id, station_id, active_letters, refresh_hours=1):
+def refresh_local_learning_summary(data_dir, student_id, station_id, active_letters, refresh_hours=1, all_messages=False):
     path = local_summary_path(data_dir, student_id)
     existing = load_json(path, None)
     try:
@@ -135,11 +135,12 @@ def refresh_local_learning_summary(data_dir, student_id, station_id, active_lett
     except MessageValidationError:
         existing = None
     normalized_letters = new_learning_summary(student_id, station_id, active_letters)["active_letters"]
-    if existing and existing["active_letters"] == normalized_letters:
+    if (existing and existing["active_letters"] == normalized_letters
+            and bool(existing.get("message_capabilities")) == all_messages):
         refreshed_after = datetime.now(timezone.utc) - timedelta(hours=max(0, refresh_hours))
         if parse_utc(existing["generated_at"]) >= refreshed_after:
             return existing
-    return write_local_learning_summary(data_dir, student_id, station_id, normalized_letters)
+    return write_local_learning_summary(data_dir, student_id, station_id, normalized_letters, all_messages=all_messages)
 
 
 def load_family_learning_summary(data_dir, student_id):

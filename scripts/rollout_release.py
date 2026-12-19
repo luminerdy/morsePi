@@ -12,7 +12,7 @@ REMOTE_UPDATE_COMMAND = "cd /home/morse/morse-station && /home/morse/bin/update-
 
 def station_targets(selected, custom_hosts):
     targets = []
-    selected_names = selected or sorted(DEFAULT_STATIONS)
+    selected_names = selected or ([] if custom_hosts else sorted(DEFAULT_STATIONS))
     for name in selected_names:
         if name not in DEFAULT_STATIONS:
             raise ValueError(f"Unknown station: {name}")
@@ -68,7 +68,7 @@ def parse_args(argv=None):
     parser.add_argument(
         "--host",
         action="append",
-        help="Extra station as name=host, for temporary LAN testing.",
+        help="Station as name=host. With --host alone, only custom hosts are updated.",
     )
     parser.add_argument("--user", default="morse", help="SSH user for the station.")
     parser.add_argument("--dry-run", action="store_true", help="Show commands without running them.")
