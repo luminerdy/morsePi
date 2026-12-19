@@ -15,6 +15,9 @@ from morsepi.storage.paths import data_path
 from morsepi.messaging.message_store import (
     MessageValidationError,
     MESSAGE_CHARACTERS,
+    MAX_MESSAGE_WORDS,
+    MAX_MESSAGE_LETTERS,
+    normalize_message_text,
     ALL_MESSAGE_CAPABILITY,
     message_mode,
     advance_hint,
@@ -597,6 +600,8 @@ def message_recipient_options():
             **profile,
             "mode": mode,
             "all_ready": all_ready,
+            "max_words": MAX_MESSAGE_WORDS if all_ready and holiday_messaging_enabled() else 3,
+            "max_letters": MAX_MESSAGE_LETTERS if all_ready and holiday_messaging_enabled() else 20,
             "active_letters": recipient_letters,
             "allowed_letters": allowed,
             "eligible": (all_ready if mode == "all" else
@@ -604,6 +609,11 @@ def message_recipient_options():
         })
 
     return recipients
+
+
+def validate_recipient_message(text, recipient):
+    text = normalize_message_text(text, recipient["max_words"], recipient["max_letters"])
+    return validate_message_text(text, recipient["allowed_letters"])
 
 
 def message_recipient_for_id(student_id):
@@ -4503,6 +4513,8 @@ def mutate_message_draft(draft, action, recipient):
         raise MessageValidationError("Choose a message action.")
 
     normalized = normalize_draft_candidate(text, allowed)
+    if normalized:
+        validate_recipient_message(normalized, recipient)
     if normalized != draft.get("text", ""):
         state = draft.get("keying", {})
         old_words = state.get("words", [])
@@ -4991,7 +5003,7 @@ def touch_message_review():
 
     draft = message_draft_for_recipient(recipient)
     try:
-        text = validate_message_text(draft.get("text", ""), recipient["allowed_letters"])
+        text = validate_recipient_message(draft.get("text", ""), recipient)
     except MessageValidationError as error:
         return redirect(url_for("touch_message_compose", to=recipient["id"], error=str(error)))
 
@@ -5017,7 +5029,7 @@ def touch_message_key():
         return redirect(url_for("touch_message_compose"))
     draft = message_draft_for_recipient(recipient)
     try:
-        text = validate_message_text(draft.get("text", ""), recipient["allowed_letters"])
+        text = validate_recipient_message(draft.get("text", ""), recipient)
     except MessageValidationError as error:
         return redirect(url_for("touch_message_compose", to=recipient["id"], error=str(error)))
 
@@ -5048,7 +5060,7 @@ def touch_message_key_result():
         return jsonify({"status": "invalid-recipient"}), 400
     draft = message_draft_for_recipient(recipient)
     try:
-        validate_message_text(draft.get("text", ""), recipient["allowed_letters"])
+        validate_recipient_message(draft.get("text", ""), recipient)
     except MessageValidationError as error:
         return jsonify({"status": "invalid", "message": str(error)}), 400
 
@@ -5192,7 +5204,7 @@ def touch_message_play_draft():
         return jsonify({"status": "invalid-recipient"}), 400
     draft = message_draft_for_recipient(recipient)
     try:
-        text = validate_message_text(draft.get("text", ""), recipient["allowed_letters"])
+        text = validate_recipient_message(draft.get("text", ""), recipient)
     except MessageValidationError as error:
         return jsonify({"status": "invalid", "message": str(error)}), 400
     if request.form.get("scope") == "word":
@@ -5214,7 +5226,7 @@ def touch_message_send():
         return redirect(url_for("touch_message_compose", error="Choose an available operator."))
     draft = message_draft_for_recipient(recipient)
     try:
-        validate_message_text(draft.get("text", ""), recipient["allowed_letters"])
+        validate_recipient_message(draft.get("text", ""), recipient)
     except MessageValidationError as error:
         return redirect(url_for("touch_message_compose", to=recipient["id"], error=str(error)))
     if not message_keying_complete(draft):

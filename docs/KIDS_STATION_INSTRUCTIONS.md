@@ -252,7 +252,7 @@ When the typing keyboard is available:
 
 1. Open Messages and choose a family member.
 2. Choose Known for signals you both know, or All for any letter or number.
-3. Tap the keyboard to type up to three words and 20 letters or numbers.
+3. Tap the keyboard to type up to five words and 40 letters or numbers.
    Tap 123 for numbers and ABC to return to letters.
 4. Tap Key Each Word. Key the word shown. Use Play Word or Show Code for help.
 5. If it is not right yet, tap Clear and try that word again. Correct words stay

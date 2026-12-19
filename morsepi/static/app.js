@@ -2633,6 +2633,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const text = document.getElementById("messageTypedText");
     const status = document.getElementById("messageTypeStatus");
     const allowed = panel.dataset.allowed;
+    const maxWords = Number(panel.dataset.maxWords);
+    const maxLetters = Number(panel.dataset.maxLetters);
     let lastSaved = text.value;
     let saving = null;
     let timer;
@@ -2641,14 +2643,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const normalized = value.toUpperCase();
         const characters = normalized.replace(/\s/g, "");
         if ([...characters].some(c => !allowed.includes(c))) return "Choose All or remove signals you do not both know.";
-        if (characters.length > 20) return "Use 20 letters or numbers or fewer.";
-        if (normalized.trim().split(/\s+/).filter(Boolean).length > 3) return "Use 3 words or fewer.";
+        if (characters.length > maxLetters) return `Use ${maxLetters} letters or numbers or fewer.`;
+        if (normalized.trim().split(/\s+/).filter(Boolean).length > maxWords) return `Use ${maxWords} words or fewer.`;
         return "";
     }
     function describe(message = "") {
         const count = text.value.replace(/\s/g, "").length;
         const words = text.value.trim().split(/\s+/).filter(Boolean).length;
-        status.textContent = `${words}/3 words · ${count}/20 letters or numbers. ${message}`;
+        status.textContent = `${words}/${maxWords} words · ${count}/${maxLetters} letters or numbers. ${message}`;
     }
     async function save() {
         clearTimeout(timer);

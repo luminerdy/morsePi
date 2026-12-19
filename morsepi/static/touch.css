@@ -3434,3 +3434,12 @@
 .message-touch-keyboard [hidden] {display:none !important}
 .message-type-actions {margin:0}
 .message-type-actions .button {min-height:44px; padding:6px 20px}
+
+.touch-message-key-progress {overflow-y:auto}
+.touch-message-key-progress strong {overflow-wrap:anywhere; font-size:18px}
+.touch-message-key-letters {overflow-x:auto; justify-content:flex-start}
+.touch-message-key-letters strong {flex:0 0 40px}
+.touch-message-key-code {min-width:0; overflow:auto}
+.touch-review-letters > .touch-letter-tiles,
+.touch-review-morse > strong {overflow:auto; min-height:0}
+.touch-titlebar:has(+ .touch-review-layout) h1 {font-size:22px; max-height:50px; overflow:auto; overflow-wrap:anywhere}

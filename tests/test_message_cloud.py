@@ -42,6 +42,18 @@ class MemoryObjectStore:
 
 
 class CloudMessageTests(unittest.TestCase):
+    def test_longer_known_message_requires_updated_receiver(self):
+        from morsepi.messaging.message_cloud import validate_cloud_message
+        self.publish_family_summaries()
+        sender = self.store.get_json("family/student-summaries/pappy.json")
+        recipient = self.store.get_json("family/student-summaries/astrid.json")
+        message = create_message("pappy", "astrid", "pappy-test-station", "ME ME ME ME ME", self.active, mode="known")
+        payload = cloud_message_from_local(message)
+        with self.assertRaisesRegex(MessageValidationError, "update"):
+            validate_cloud_message(payload, "pappy-test-station", self.directory, sender, recipient)
+        recipient["message_capabilities"] = ["all-v1"]
+        self.assertEqual(payload, validate_cloud_message(payload, "pappy-test-station", self.directory, sender, recipient))
+
     def test_known_wire_payload_remains_compatible_and_bad_capabilities_are_rejected(self):
         from morsepi.messaging.message_cloud import validate_learning_summary
         message = create_message("pappy", "astrid", "pappy-test-station", "ME", self.active, mode="known")
