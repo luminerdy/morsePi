@@ -1,7 +1,7 @@
 # Holiday messaging implementation and rollout plan
 
 Status: implementation completed on `codex/holiday-messaging`; isolated Pappy
-canary running with real hardware and separate test data. No family rollout or cloud deployment yet.
+candidate tested with real hardware and separate test data; normal app restored. No family rollout or cloud deployment yet.
 
 ## Goal and agreed experience
 
@@ -166,3 +166,21 @@ Manual early restoration is `bash /home/morse/holiday-preview/restore-normal-sta
 The normal pre-trial backup is
 `data/backups/20261219-175921-pappy-test-station-holiday-canary.zip`.
 Do not promote or deploy the router until the physical trial result is recorded.
+
+## Nearby second station
+
+Campbell/Olivea is currently reachable at `10.10.10.148` (hostname
+`morse-campbell-olivea`, station ID `campbell-olivea-station`). Its normal checkout
+is `release/pi` at `444d011728ccfb6d515bda02b4e4e4b19af9e6b9`, with no tracked
+changes. App, message-sync timer, and remote-update timer are active. The
+`message_sync_enabled` and `holiday_messaging_enabled` settings are absent;
+cloud message transport therefore still needs explicit enrollment/activation.
+
+The candidate is staged separately at `/home/morse/holiday-preview` for Linux
+regression checks, leaving Campbell's live app and data unchanged. Use a custom
+host target for this visit; do not assume the older `.157` LAN address. Pappy's
+30-minute hardware trial has restored its normal service and timers. Obtain the
+hands-on trial result before the paired messaging rollout.
+
+Campbell's staged candidate passed all 355 tests without skips (32.641 seconds).
+Its normal application remained active throughout the run.
