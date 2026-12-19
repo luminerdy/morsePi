@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Type Message</title>
     <link rel="stylesheet" href="/static/style.css?v=20260802-1">
-    <link rel="stylesheet" href="/static/touch.css?v=20261219-messages">
+    <link rel="stylesheet" href="/static/touch.css?v=20261219-messages-2">
 </head>
 <body class="touch-ui">
 <div class="touch-screen message-type-screen">
@@ -31,7 +31,7 @@
         {% endfor %}
         </main>
     {% else %}
-        <main class="message-type-layout" data-type-message data-allowed="{{ recipient.allowed_letters | join('') }}">
+        <main class="message-type-layout" data-type-message data-allowed="{{ recipient.allowed_letters | join('') }}" data-max-words="{{ recipient.max_words }}" data-max-letters="{{ recipient.max_letters }}">
             <form method="post" action="/touch/messages/draft" id="messageTypeForm">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="type-message">
@@ -52,6 +52,6 @@
         </main>
     {% endif %}
 </div>
-<script src="/static/app.js?v=20261219-messages"></script>
+<script src="/static/app.js?v=20261219-messages-2"></script>
 </body>
 </html>

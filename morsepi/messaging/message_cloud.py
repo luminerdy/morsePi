@@ -210,7 +210,8 @@ def cloud_message_from_local(message, enrich_legacy=True):
 
 def allowed_message_characters(message, sender, recipient):
     mode = message_mode(message.get("mode", "known"))
-    if mode == "all" or any(character.isdigit() for character in message["required_letters"]):
+    extended_length = len(message["text"].split()) > 3 or len(message["text"].replace(" ", "")) > 20
+    if mode == "all" or extended_length or any(character.isdigit() for character in message["required_letters"]):
         if ALL_MESSAGE_CAPABILITY not in recipient.get("message_capabilities", []):
             raise MessageValidationError("Receiver needs the messaging update first.")
     if mode == "all":

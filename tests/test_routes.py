@@ -1286,7 +1286,7 @@ class RouteRenderTests(unittest.TestCase):
         self.assertIn("data-word-clear", words_html)
         self.assertIn('/touch/words?word=ME&phase=1', words_html)
         self.assertNotIn("autoplay=1", words_html)
-        self.assertIn('app.js?v=20261219-messages', words_html)
+        self.assertIn('app.js?v=20261219-messages-2', words_html)
         self.assertNotIn(">Read</a>", words_html)
         self.assertIn('class="morse-visual"', words_html)
         self.assertIn('aria-label="dot dash"', words_html)
@@ -1577,9 +1577,31 @@ class RouteRenderTests(unittest.TestCase):
         decoded = json.loads(next(self.student_file("astrid", "message_inbox").glob("*.json")).read_text())
         self.assertEqual("decoded", decoded["state"])
 
+    def test_holiday_five_word_message_still_requires_every_word_correct(self):
+        from morsepi.morse.codec import text_to_morse
+        draft = self.holiday_setup()
+        text = "HI PAPPY I MISS YOU"
+        saved = self.type_holiday(text, draft["updated_at"])
+        self.assertEqual(200, saved.status_code)
+        html = self.client.get("/touch/messages/compose?to=astrid").get_data(as_text=True)
+        self.assertIn('data-max-words="5"', html)
+        self.assertIn('data-max-letters="40"', html)
+        for index, word in enumerate(text.split()):
+            self.client.get("/touch/messages/key?to=astrid")
+            draft = json.loads(self.student_file("pappy", "message_draft.json").read_text())
+            result = self.client.post("/touch/messages/key/result", json={
+                "recipient_id": "astrid", "word_index": index,
+                "actual_morse": text_to_morse(word), "revision": draft["updated_at"]})
+            self.assertEqual(index == 4, result.get_json()["complete"])
+            if index < 4:
+                blocked = self.client.post("/touch/messages/send", data={"recipient_id": "astrid"})
+                self.assertIn("/key?", blocked.location)
+        sent = self.client.post("/touch/messages/send", data={"recipient_id": "astrid"})
+        self.assertIn("sent=Astrid", sent.location)
+
     def test_holiday_limits_conflict_and_mode_preserve_draft(self):
         draft = self.holiday_setup()
-        for text in ("A B C D", "A" * 21, "HI!", "CAF\u00c9"):
+        for text in ("A B C D E F", "A" * 41, "HI!", "CAF\u00c9"):
             self.assertEqual(409, self.type_holiday(text, draft["updated_at"]).status_code)
         saved = self.type_holiday("HI 2", draft["updated_at"])
         self.assertEqual(200, saved.status_code)

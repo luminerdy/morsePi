@@ -11,7 +11,7 @@ then send it for the recipient to decode.
 
 - Add an in-app touchscreen keyboard: A-Z, a 0-9 page, Space, Backspace, Clear.
   It must work offline without installing an operating-system keyboard.
-- Keep limits of three words and 20 letters/digits, excluding spaces. Display
+- Keep limits of five words and 40 letters/digits, excluding spaces. Display
   both counters. Validate on the server as well as in the browser. Reject
   punctuation and unsupported characters; normalize case and whitespace.
 - Known permits only the sender/recipient intersection of active curriculum
@@ -184,3 +184,11 @@ hands-on trial result before the paired messaging rollout.
 
 Campbell's staged candidate passed all 355 tests without skips (32.641 seconds).
 Its normal application remained active throughout the run.
+
+## Feedback: a little more room
+
+After the hands-on trial, the requested allowance is five words and 40 letters
+or numbers, excluding spaces. Every word still needs a correct complete keying
+attempt. The touch counters read limits supplied by the server. Known messages
+to older receivers retain three words and 20 characters until those receivers
+are updated; cloud validation enforces the same compatibility boundary.

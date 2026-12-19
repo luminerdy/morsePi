@@ -7,7 +7,7 @@ These dated entries are not numbered release tags.
 ## Unreleased
 
 - Optional holiday messaging adds a touchscreen keyboard, Known/All signals,
-  and letters/numbers within three words and 20 characters. Each word must be
+  and letters/numbers within five words and 40 characters. Each word must be
   keyed correctly before sending; immediate hints and playback provide help.
 - Receiver compatibility checks and a backup-first activation action support
   staged station updates. Custom-host rollouts now target only specified hosts.

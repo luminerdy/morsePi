@@ -11,8 +11,8 @@ from morsepi.morse.codec import MORSE_CODE, text_to_morse
 MESSAGE_FORMAT = "morsepi-message-v1"
 MESSAGE_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 ALL_MESSAGE_CAPABILITY = "all-v1"
-MAX_MESSAGE_WORDS = 3
-MAX_MESSAGE_LETTERS = 20
+MAX_MESSAGE_WORDS = 5
+MAX_MESSAGE_LETTERS = 40
 MESSAGE_STATES = ("queued", "available", "opened", "decoded")
 
 
@@ -28,7 +28,7 @@ def load_json(path, default=None):
     return read_json(path, default, dict)
 
 
-def normalize_message_text(value):
+def normalize_message_text(value, max_words=MAX_MESSAGE_WORDS, max_letters=MAX_MESSAGE_LETTERS):
     raw = str(value or "")
     unsupported = sorted({character for character in raw if character not in MESSAGE_CHARACTERS + "abcdefghijklmnopqrstuvwxyz" and not character.isspace()})
     if unsupported:
@@ -39,12 +39,12 @@ def normalize_message_text(value):
         raise MessageValidationError("Add at least one letter.")
 
     words = text.split()
-    if len(words) > MAX_MESSAGE_WORDS:
-        raise MessageValidationError(f"Use {MAX_MESSAGE_WORDS} words or fewer.")
+    if len(words) > max_words:
+        raise MessageValidationError(f"Use {max_words} words or fewer.")
 
     letter_count = sum(len(word) for word in words)
-    if letter_count > MAX_MESSAGE_LETTERS:
-        raise MessageValidationError(f"Use {MAX_MESSAGE_LETTERS} letters or fewer.")
+    if letter_count > max_letters:
+        raise MessageValidationError(f"Use {max_letters} letters or numbers or fewer.")
 
     return text
 
