@@ -50,7 +50,10 @@ class CloudMessageTests(unittest.TestCase):
                                           ("campbell", "campbell-olivea-station", ["E", "T"])):
             snapshot = new_learning_summary(student, station, letters, all_messages=True)
             self.store.put_json(f"stations/{station}/snapshots/students/{student}.json", snapshot)
-        summary = refresh_family_summary(self.store, "campbell", self.directory)
+        # Lambda's adapter exposes only get/put; do not require list_keys.
+        from types import SimpleNamespace
+        adapter = SimpleNamespace(get_json=self.store.get_json, put_json=self.store.put_json)
+        summary = refresh_family_summary(adapter, "campbell", self.directory)
         self.assertEqual(["all-v1"], summary["message_capabilities"])
         self.assertEqual(["E", "T"], summary["active_letters"])
 
