@@ -30,6 +30,10 @@ delivery copies an inbox to all of those stations. This can leave a recipient
 waiting until an additional approved station is updated and active. Missing
 evidence keeps new message types and longer Known messages unavailable; it does not discard existing mail.
 
+Station capability is taken from its newest valid approved operator snapshot.
+A child does not need a local sign-in profile on every approved receiving station.
+Learning letters still come exclusively from that child's own snapshots.
+
 The sections below describe the legacy composer when holiday typing is disabled.
 
 ## Student identity

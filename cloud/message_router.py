@@ -1,4 +1,5 @@
 from pathlib import PurePosixPath
+from datetime import datetime, timedelta, timezone
 
 from morsepi.messaging.message_cloud import (
     MessageValidationError,
@@ -10,6 +11,8 @@ from morsepi.messaging.message_cloud import (
     validate_cloud_message,
     validate_learning_summary,
     validate_receipt,
+    ALL_MESSAGE_CAPABILITY,
+    parse_utc,
 )
 
 
@@ -24,6 +27,34 @@ def station_snapshot_key(station_id, student_id):
     return f"stations/{station_id}/snapshots/students/{student_id}.json"
 
 
+def station_supports_all_messages(store, station_id, directory):
+    """The newest approved operator snapshot describes this station's software.
+
+    A child need not be on every receiving station's local sign-in roster.
+    Learning letters still come only from that child's own snapshots.
+    """
+    candidates = []
+    for key in store.list_keys(f"stations/{station_id}/snapshots/students/"):
+        parts = PurePosixPath(key).parts
+        if len(parts) != 5 or not key.endswith(".json"):
+            continue
+        student_id = PurePosixPath(parts[-1]).stem
+        try:
+            if station_id not in station_ids_for_student(directory, student_id):
+                continue
+            snapshot = validate_learning_summary(store.get_json(key), student_id, station_id)
+            generated = parse_utc(snapshot["generated_at"])
+            if generated > datetime.now(timezone.utc) + timedelta(minutes=5):
+                continue
+            candidates.append((generated, ALL_MESSAGE_CAPABILITY in snapshot.get("message_capabilities", [])))
+        except MessageValidationError:
+            continue
+    if not candidates:
+        return False
+    newest = max(generated for generated, _ in candidates)
+    return all(capable for generated, capable in candidates if generated == newest)
+
+
 def refresh_family_summary(store, student_id, directory):
     snapshots = []
     for station_id in station_ids_for_student(directory, student_id):
@@ -31,6 +62,10 @@ def refresh_family_summary(store, student_id, directory):
         if snapshot is not None:
             snapshots.append(snapshot)
     summary = aggregate_learning_summaries(student_id, snapshots, directory)
+    summary.pop("message_capabilities", None)
+    if all(station_supports_all_messages(store, station_id, directory)
+           for station_id in station_ids_for_student(directory, student_id)):
+        summary["message_capabilities"] = [ALL_MESSAGE_CAPABILITY]
     store.put_json(summary_key(student_id), summary)
     return summary
 

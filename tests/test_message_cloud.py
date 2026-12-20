@@ -42,6 +42,36 @@ class MemoryObjectStore:
 
 
 class CloudMessageTests(unittest.TestCase):
+    def test_station_capability_does_not_require_child_on_every_local_roster(self):
+        from cloud.message_router import refresh_family_summary
+        # Campbell's only learning snapshot is at home; Pappy is also an
+        # approved receiving station but signs in different operators.
+        for student, station, letters in (("pappy", "pappy-test-station", ["Z"]),
+                                          ("campbell", "campbell-olivea-station", ["E", "T"])):
+            snapshot = new_learning_summary(student, station, letters, all_messages=True)
+            self.store.put_json(f"stations/{station}/snapshots/students/{student}.json", snapshot)
+        summary = refresh_family_summary(self.store, "campbell", self.directory)
+        self.assertEqual(["all-v1"], summary["message_capabilities"])
+        self.assertEqual(["E", "T"], summary["active_letters"])
+
+    def test_newest_station_snapshot_can_revoke_old_capability(self):
+        from cloud.message_router import refresh_family_summary
+        from datetime import datetime, timedelta, timezone
+        older = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        for station in ("pappy-test-station", "campbell-olivea-station"):
+            snapshot = new_learning_summary("campbell", station, self.active, generated_at=older, all_messages=True)
+            self.store.put_json(f"stations/{station}/snapshots/students/campbell.json", snapshot)
+        latest = new_learning_summary("pappy", "pappy-test-station", self.active)
+        self.store.put_json("stations/pappy-test-station/snapshots/students/pappy.json", latest)
+        summary = refresh_family_summary(self.store, "campbell", self.directory)
+        self.assertNotIn("message_capabilities", summary)
+
+    def test_unapproved_operator_cannot_advertise_station_capability(self):
+        from cloud.message_router import station_supports_all_messages
+        snapshot = new_learning_summary("outsider", "pappy-test-station", self.active, all_messages=True)
+        self.store.put_json("stations/pappy-test-station/snapshots/students/outsider.json", snapshot)
+        self.assertFalse(station_supports_all_messages(self.store, "pappy-test-station", self.directory))
+
     def test_longer_known_message_requires_updated_receiver(self):
         from morsepi.messaging.message_cloud import validate_cloud_message
         self.publish_family_summaries()
