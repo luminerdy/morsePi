@@ -4,7 +4,7 @@ User-facing changes from the product-documentation transition onward.
 Earlier development history is in the [project log](docs/PROJECT_PLAN.md).
 These dated entries are not numbered release tags.
 
-## Unreleased
+## 2026-12-20
 
 - Optional holiday messaging adds a touchscreen keyboard, Known/All signals,
   and letters/numbers within five words and 40 characters. Each word must be

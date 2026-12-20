@@ -50,9 +50,9 @@ access; station rosters and IAM policy still control delivery.
 Phase 7A provides kid-friendly Morse messages between students whose progress
 is available on the same station. Phase 7B adds an offline-friendly S3 worker
 and independently validated cloud router while preserving the same child flow.
-The S3/Lambda transport passed its three-station rehearsal. Ten-minute polling
-is enabled for Pappy and Astrid/Liara; Campbell/Olivea remains disabled during
-the initial live test.
+The S3/Lambda transport passed its three-station rehearsal. Ten-minute polling is enabled for Pappy, Astrid/Liara, and Campbell/Olivea.
+The holiday composer is enabled on Pappy and Campbell/Olivea; Astrid/Liara
+still needs the matching software update and activation.
 
 Messaging unlocks after a student has unlocked Words practice (`S` and `O`).
 Guest Operator cannot send or receive messages.
