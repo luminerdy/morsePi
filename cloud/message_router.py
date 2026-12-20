@@ -34,15 +34,12 @@ def station_supports_all_messages(store, station_id, directory):
     Learning letters still come only from that child's own snapshots.
     """
     candidates = []
-    for key in store.list_keys(f"stations/{station_id}/snapshots/students/"):
-        parts = PurePosixPath(key).parts
-        if len(parts) != 5 or not key.endswith(".json"):
-            continue
-        student_id = PurePosixPath(parts[-1]).stem
+    for student_id in directory.get("students", {}):
         try:
             if station_id not in station_ids_for_student(directory, student_id):
                 continue
-            snapshot = validate_learning_summary(store.get_json(key), student_id, station_id)
+            key = station_snapshot_key(station_id, student_id)
+            snapshot = validate_learning_summary(store.get_json(key, default=None), student_id, station_id)
             generated = parse_utc(snapshot["generated_at"])
             if generated > datetime.now(timezone.utc) + timedelta(minutes=5):
                 continue
