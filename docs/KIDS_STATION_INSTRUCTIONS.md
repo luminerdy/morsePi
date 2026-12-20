@@ -245,3 +245,20 @@ Ask an adult if:
 - you are not sure what to practice next
 
 Most problems can be fixed by going back to Daily or restarting the station.
+
+## Type And Send A Message (Holiday Update)
+
+When the typing keyboard is available:
+
+1. Open Messages and choose a family member.
+2. Choose Known for signals you both know, or All for any letter or number.
+3. Tap the keyboard to type up to five words and 40 letters or numbers.
+   Tap 123 for numbers and ABC to return to letters.
+4. Tap Key Each Word. Key the word shown. Use Play Word or Show Code for help.
+5. If it is not right yet, tap Clear and try that word again. Correct words stay
+   completed while you work on the next one.
+6. When every word is correct, review and send your message.
+7. Open received messages and decode them with playback and hints. Show Me
+   helps with a signal you have not learned yet.
+
+Your draft is saved so you can take a break and return.

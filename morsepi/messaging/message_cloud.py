@@ -3,6 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 from morsepi.messaging.message_store import (
     MESSAGE_FORMAT,
+    MESSAGE_CHARACTERS,
+    ALL_MESSAGE_CAPABILITY,
+    message_mode,
     MESSAGE_STATES,
     MessageValidationError,
     decode_state,
@@ -70,13 +73,13 @@ def station_ids_for_student(directory, student_id):
     return stations
 
 
-def new_learning_summary(student_id, station_id, active_letters, generated_at=None):
+def new_learning_summary(student_id, station_id, active_letters, generated_at=None, all_messages=False):
     ordered = []
     for value in active_letters:
         letter = str(value or "").strip().upper()
         if len(letter) == 1 and letter.isalnum() and letter not in ordered:
             ordered.append(letter)
-    return {
+    summary = {
         "format": LEARNING_SUMMARY_FORMAT,
         "student_id": require_slug(student_id, "student ID"),
         "station_id": require_slug(station_id, "station ID"),
@@ -84,6 +87,16 @@ def new_learning_summary(student_id, station_id, active_letters, generated_at=No
         "curriculum_version": CURRICULUM_VERSION,
         "generated_at": generated_at or utc_now(),
     }
+    if all_messages:
+        summary["message_capabilities"] = [ALL_MESSAGE_CAPABILITY]
+    return summary
+
+
+def message_capabilities(summary):
+    capabilities = summary.get("message_capabilities", [])
+    if capabilities not in ([], [ALL_MESSAGE_CAPABILITY]):
+        raise MessageValidationError("Invalid message capabilities.")
+    return capabilities
 
 
 def validate_learning_summary(summary, expected_student_id="", expected_station_id="", now=None):
@@ -101,7 +114,8 @@ def validate_learning_summary(summary, expected_student_id="", expected_station_
     reference = now or datetime.now(timezone.utc)
     if generated_at < reference - timedelta(days=SUMMARY_MAX_AGE_DAYS):
         raise MessageValidationError("Learning summary is stale.")
-    normalized = new_learning_summary(student_id, station_id, summary.get("active_letters", []), generated_at.isoformat())
+    normalized = new_learning_summary(student_id, station_id, summary.get("active_letters", []), generated_at.isoformat(),
+                                      ALL_MESSAGE_CAPABILITY in message_capabilities(summary))
     if normalized["active_letters"] != summary.get("active_letters"):
         raise MessageValidationError("Learning summary letters are not canonical.")
     return normalized
@@ -111,6 +125,7 @@ def aggregate_learning_summaries(student_id, snapshots, directory, generated_at=
     approved = set(station_ids_for_student(directory, student_id))
     ordered = []
     sources = []
+    capable_sources = set()
     for snapshot in snapshots:
         try:
             validated = validate_learning_summary(snapshot, expected_student_id=student_id, now=now)
@@ -119,12 +134,14 @@ def aggregate_learning_summaries(student_id, snapshots, directory, generated_at=
         if validated["station_id"] not in approved:
             continue
         sources.append(validated["station_id"])
+        if ALL_MESSAGE_CAPABILITY in validated.get("message_capabilities", []):
+            capable_sources.add(validated["station_id"])
         for letter in validated["active_letters"]:
             if letter not in ordered:
                 ordered.append(letter)
     if not sources:
         raise MessageValidationError("No current learning summary is available.")
-    return {
+    result = {
         "format": FAMILY_SUMMARY_FORMAT,
         "student_id": require_slug(student_id, "student ID"),
         "active_letters": ordered,
@@ -132,6 +149,9 @@ def aggregate_learning_summaries(student_id, snapshots, directory, generated_at=
         "source_station_ids": sorted(set(sources)),
         "generated_at": generated_at or utc_now(),
     }
+    if approved <= capable_sources:
+        result["message_capabilities"] = [ALL_MESSAGE_CAPABILITY]
+    return result
 
 
 def validate_family_summary(summary, expected_student_id="", now=None):
@@ -149,6 +169,7 @@ def validate_family_summary(summary, expected_student_id="", now=None):
     letters = new_learning_summary(student_id, "summary", summary.get("active_letters", []))["active_letters"]
     if letters != summary.get("active_letters"):
         raise MessageValidationError("Family summary letters are not canonical.")
+    message_capabilities(summary)
     return dict(summary)
 
 
@@ -178,11 +199,24 @@ def cloud_message_from_local(message, enrich_legacy=True):
         "required_letters": canonical_required,
         "created_at": parse_utc(message.get("created_at")).isoformat(),
     }
+    if "mode" in message and message_mode(message["mode"]) == "all":
+        payload["mode"] = "all"
     if sender_uuid and (enrich_legacy or message.get("sender_student_uuid")):
         payload["sender_student_uuid"] = sender_uuid
     if recipient_uuid and (enrich_legacy or message.get("recipient_student_uuid")):
         payload["recipient_student_uuid"] = recipient_uuid
     return payload
+
+
+def allowed_message_characters(message, sender, recipient):
+    mode = message_mode(message.get("mode", "known"))
+    extended_length = len(message["text"].split()) > 3 or len(message["text"].replace(" ", "")) > 20
+    if mode == "all" or extended_length or any(character.isdigit() for character in message["required_letters"]):
+        if ALL_MESSAGE_CAPABILITY not in recipient.get("message_capabilities", []):
+            raise MessageValidationError("Receiver needs the messaging update first.")
+    if mode == "all":
+        return set(MESSAGE_CHARACTERS)
+    return set(sender["active_letters"]) & set(recipient["active_letters"])
 
 
 def validate_cloud_message(payload, expected_sender_station, directory, sender_summary, recipient_summary):
@@ -200,6 +234,8 @@ def validate_cloud_message(payload, expected_sender_station, directory, sender_s
         "required_letters": payload.get("required_letters"),
         "created_at": payload.get("created_at"),
     }
+    if "mode" in payload:
+        canonical["mode"] = payload["mode"]
     validated = cloud_message_from_local(canonical, enrich_legacy=False)
     expected_station = require_slug(expected_sender_station, "station ID")
     if validated["sender_station_id"] != expected_station:
@@ -211,7 +247,7 @@ def validate_cloud_message(payload, expected_sender_station, directory, sender_s
     station_ids_for_student(directory, validated["recipient_student_id"])
     sender = validate_family_summary(sender_summary, validated["sender_student_id"])
     recipient = validate_family_summary(recipient_summary, validated["recipient_student_id"])
-    allowed = set(sender["active_letters"]) & set(recipient["active_letters"])
+    allowed = allowed_message_characters(validated, sender, recipient)
     unavailable = [letter for letter in validated["required_letters"] if letter not in allowed]
     if unavailable:
         raise MessageValidationError(f"Message uses unavailable letters: {' '.join(unavailable)}.")
@@ -234,6 +270,7 @@ def validate_station_inbox_message(payload, recipient_student_id, family_student
         "text": payload.get("text"),
         "required_letters": payload.get("required_letters"),
         "created_at": payload.get("created_at"),
+        **({"mode": payload["mode"]} if "mode" in payload else {}),
     }, enrich_legacy=False)
     if canonical != payload:
         raise MessageValidationError("Cloud message is not canonical.")
@@ -245,7 +282,7 @@ def validate_station_inbox_message(payload, recipient_student_id, family_student
         raise MessageValidationError("Message is outside the family directory.")
     sender = validate_family_summary(sender_summary, canonical["sender_student_id"])
     recipient = validate_family_summary(recipient_summary, recipient_id)
-    allowed = set(sender["active_letters"]) & set(recipient["active_letters"])
+    allowed = allowed_message_characters(canonical, sender, recipient)
     unavailable = [letter for letter in canonical["required_letters"] if letter not in allowed]
     if unavailable:
         raise MessageValidationError(f"Message uses unavailable letters: {' '.join(unavailable)}.")
@@ -268,6 +305,8 @@ def local_message_from_cloud(payload, available_at=None):
         "decoded_at": "",
         "decode": {"solved_positions": [], "revealed_positions": [], "hint_levels": {}},
     }
+    if "mode" in payload:
+        message["mode"] = message_mode(payload["mode"])
     for field in ("sender_student_uuid", "recipient_student_uuid"):
         if payload.get(field):
             message[field] = payload[field]

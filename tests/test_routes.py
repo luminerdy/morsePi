@@ -1286,7 +1286,7 @@ class RouteRenderTests(unittest.TestCase):
         self.assertIn("data-word-clear", words_html)
         self.assertIn('/touch/words?word=ME&phase=1', words_html)
         self.assertNotIn("autoplay=1", words_html)
-        self.assertIn('app.js?v=20260908-security', words_html)
+        self.assertIn('app.js?v=20261219-messages-2', words_html)
         self.assertNotIn(">Read</a>", words_html)
         self.assertIn('class="morse-visual"', words_html)
         self.assertIn('aria-label="dot dash"', words_html)
@@ -1485,7 +1485,7 @@ class RouteRenderTests(unittest.TestCase):
         self.assertEqual(1, len(list((self.students_dir / "pappy" / "message_outbox").glob("*.json"))))
         self.assertEqual(1, len(list((self.students_dir / "astrid" / "message_inbox").glob("*.json"))))
 
-    def test_touch_message_keying_persists_misses_and_unlocks_assistance_after_three_attempts(self):
+    def test_touch_message_keying_persists_misses_and_requires_correct_word(self):
         self.unlock_messages("pappy")
         self.unlock_messages("astrid")
         self.client.post(
@@ -1514,14 +1514,140 @@ class RouteRenderTests(unittest.TestCase):
         )
         final_review = self.client.get("/touch/messages/review?to=astrid").get_data(as_text=True)
 
-        self.assertEqual(400, early_hint.status_code)
+        self.assertEqual(200, early_hint.status_code)
         self.assertEqual([1, 2, 3], [result["attempts"] for result in results])
-        self.assertTrue(results[-1]["can_continue"])
+        self.assertFalse(results[-1]["can_continue"])
         self.assertIn("3 attempts", refreshed)
         self.assertEqual("shown", hint.get_json()["status"])
-        self.assertEqual("assisted", assisted.get_json()["status"])
-        self.assertTrue(assisted.get_json()["complete"])
-        self.assertIn("Send to Astrid", final_review)
+        self.assertEqual(400, assisted.status_code)
+        self.assertNotIn("Send to Astrid", final_review)
+        correct = self.client.post("/touch/messages/key/result", json={
+            "recipient_id": "astrid", "word_index": 0, "actual_morse": "-- ."})
+        self.assertTrue(correct.get_json()["complete"])
+
+    def holiday_setup(self):
+        self.write_station_config({"holiday_messaging_enabled": True,
+                                   "students": ["pappy", "astrid"],
+                                   "family_students": [{"id": "pappy", "name": "Pappy"}, {"id": "astrid", "name": "Astrid"}]})
+        self.client.get("/touch/messages/compose?to=astrid")
+        return json.loads(self.student_file("pappy", "message_draft.json").read_text())
+
+    def type_holiday(self, text, revision):
+        return self.client.post("/touch/messages/draft", headers={"Accept": "application/json"},
+                                data={"recipient_id": "astrid", "action": "type-message",
+                                      "text": text, "revision": revision})
+
+    def test_holiday_keyboard_and_strict_two_word_send(self):
+        draft = self.holiday_setup()
+        html = self.client.get("/touch/messages/compose?to=astrid").get_data(as_text=True)
+        self.assertIn('data-type-character="9"', html)
+        self.assertIn("Key Each Word", html)
+        saved = self.type_holiday("HI 2", draft["updated_at"])
+        self.assertEqual(200, saved.status_code)
+        self.client.get("/touch/messages/key?to=astrid")
+        draft = json.loads(self.student_file("pappy", "message_draft.json").read_text())
+        stale = self.client.post("/touch/messages/key/result", json={
+            "recipient_id": "astrid", "word_index": 0, "actual_morse": ".... ..", "revision": "stale"})
+        self.assertEqual(409, stale.status_code)
+        result = self.client.post("/touch/messages/key/result", json={
+            "recipient_id": "astrid", "word_index": 0, "actual_morse": ".... ..", "revision": draft["updated_at"]})
+        self.assertTrue(result.get_json()["correct"])
+        self.assertFalse(result.get_json()["complete"])
+        blocked = self.client.post("/touch/messages/send", data={"recipient_id": "astrid"})
+        self.assertIn("/key?", blocked.location)
+        self.client.get("/touch/messages/key?to=astrid")
+        draft = json.loads(self.student_file("pappy", "message_draft.json").read_text())
+        result = self.client.post("/touch/messages/key/result", json={
+            "recipient_id": "astrid", "word_index": 1, "actual_morse": "..---", "revision": draft["updated_at"]})
+        self.assertTrue(result.get_json()["complete"])
+        sent = self.client.post("/touch/messages/send", data={"recipient_id": "astrid"})
+        self.assertIn("sent=Astrid", sent.location)
+        message = json.loads(next(self.student_file("astrid", "message_inbox").glob("*.json")).read_text())
+        self.assertEqual("all", message["mode"])
+        self.assertEqual("HI 2", message["text"])
+        self.client.set_cookie("morse_student_id", "astrid")
+        inbox_url = "/touch/messages/inbox/" + message["message_id"]
+        inbox = self.client.get(inbox_url)
+        self.assertEqual(200, inbox.status_code)
+        self.assertIn("Show Me", inbox.get_data(as_text=True))
+        revealed = self.client.post(inbox_url + "/hint", data={"position": 0, "reveal": "1"})
+        self.assertEqual(302, revealed.status_code)
+        for position, answer in ((1, "I"), (3, "2")):
+            self.client.post(inbox_url + "/answer", data={"position": position, "answer": answer})
+        decoded = json.loads(next(self.student_file("astrid", "message_inbox").glob("*.json")).read_text())
+        self.assertEqual("decoded", decoded["state"])
+
+    def test_holiday_five_word_message_still_requires_every_word_correct(self):
+        from morsepi.morse.codec import text_to_morse
+        draft = self.holiday_setup()
+        text = "HI PAPPY I MISS YOU"
+        saved = self.type_holiday(text, draft["updated_at"])
+        self.assertEqual(200, saved.status_code)
+        html = self.client.get("/touch/messages/compose?to=astrid").get_data(as_text=True)
+        self.assertIn('data-max-words="5"', html)
+        self.assertIn('data-max-letters="40"', html)
+        for index, word in enumerate(text.split()):
+            self.client.get("/touch/messages/key?to=astrid")
+            draft = json.loads(self.student_file("pappy", "message_draft.json").read_text())
+            result = self.client.post("/touch/messages/key/result", json={
+                "recipient_id": "astrid", "word_index": index,
+                "actual_morse": text_to_morse(word), "revision": draft["updated_at"]})
+            self.assertEqual(index == 4, result.get_json()["complete"])
+            if index < 4:
+                blocked = self.client.post("/touch/messages/send", data={"recipient_id": "astrid"})
+                self.assertIn("/key?", blocked.location)
+        sent = self.client.post("/touch/messages/send", data={"recipient_id": "astrid"})
+        self.assertIn("sent=Astrid", sent.location)
+
+    def test_holiday_limits_conflict_and_mode_preserve_draft(self):
+        draft = self.holiday_setup()
+        for text in ("A B C D E F", "A" * 41, "HI!", "CAF\u00c9"):
+            self.assertEqual(409, self.type_holiday(text, draft["updated_at"]).status_code)
+        saved = self.type_holiday("HI 2", draft["updated_at"])
+        self.assertEqual(200, saved.status_code)
+        self.assertEqual(409, self.type_holiday("NO", draft["updated_at"]).status_code)
+        self.client.post("/touch/messages/draft", data={"recipient_id": "astrid", "action": "set-mode", "mode": "known"})
+        html = self.client.get("/touch/messages/compose?to=astrid").get_data(as_text=True)
+        self.assertIn("HI 2", html)
+        self.assertIn('data-type-character="H" disabled', html)
+        key = self.client.get("/touch/messages/key?to=astrid")
+        self.assertIn("error=", key.location)
+
+    def test_holiday_word_edit_preserves_other_completed_words(self):
+        draft = self.holiday_setup()
+        self.type_holiday("HI 2", draft["updated_at"])
+        self.client.get("/touch/messages/key?to=astrid")
+        path = self.student_file("pappy", "message_draft.json")
+        draft = json.loads(path.read_text())
+        result = self.client.post("/touch/messages/key/result", json={
+            "recipient_id": "astrid", "word_index": 0, "actual_morse": ".... ..", "revision": draft["updated_at"]})
+        saved = self.type_holiday("HI 3", result.get_json()["revision"])
+        self.assertEqual(200, saved.status_code)
+        draft = json.loads(path.read_text())
+        self.assertEqual("correct", draft["keying"]["words"][0]["status"])
+        self.assertEqual("pending", draft["keying"]["words"][1]["status"])
+        # An old attempt for the edited word must not complete the new draft.
+        stale = self.client.post("/touch/messages/key/result", json={
+            "recipient_id": "astrid", "word_index": 1, "actual_morse": "...--", "revision": result.get_json()["revision"]})
+        self.assertEqual(409, stale.status_code)
+
+    def test_holiday_hint_and_legacy_assistance_cannot_bypass(self):
+        draft = self.holiday_setup()
+        saved = self.type_holiday("HI", draft["updated_at"])
+        self.client.get("/touch/messages/key?to=astrid")
+        path = self.student_file("pappy", "message_draft.json")
+        draft = json.loads(path.read_text())
+        draft["keying"]["words"][0].update(status="assisted", attempts=3)
+        draft["keying"]["completed_at"] = "old-completion"
+        path.write_text(json.dumps(draft))
+        response = self.client.post("/touch/messages/send", data={"recipient_id": "astrid"})
+        self.assertIn("/key?", response.location)
+        page = self.client.get("/touch/messages/key?to=astrid").get_data(as_text=True)
+        self.assertNotIn("Continue With Help", page)
+        draft = json.loads(path.read_text())
+        hint = self.client.post("/touch/messages/key/action", json={
+            "recipient_id": "astrid", "word_index": 0, "action": "show-code", "revision": draft["updated_at"]})
+        self.assertEqual(200, hint.status_code)
 
     def test_touch_message_edit_resets_completed_keying(self):
         self.unlock_messages("pappy")

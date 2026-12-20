@@ -22,6 +22,7 @@ STUDENT_FILES = [
     "word_attempts.jsonl",
     "bonus_attempts.jsonl",
     "message_draft.json",
+    "message_preferences.json",
     "message_events.jsonl",
 ]
 PROFILE_METADATA = "profile.json"

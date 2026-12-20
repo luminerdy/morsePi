@@ -9,8 +9,10 @@ from morsepi.morse.codec import MORSE_CODE, text_to_morse
 
 
 MESSAGE_FORMAT = "morsepi-message-v1"
-MAX_MESSAGE_WORDS = 3
-MAX_MESSAGE_LETTERS = 20
+MESSAGE_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+ALL_MESSAGE_CAPABILITY = "all-v1"
+MAX_MESSAGE_WORDS = 5
+MAX_MESSAGE_LETTERS = 40
 MESSAGE_STATES = ("queued", "available", "opened", "decoded")
 
 
@@ -26,29 +28,35 @@ def load_json(path, default=None):
     return read_json(path, default, dict)
 
 
-def normalize_message_text(value):
-    raw = str(value or "").upper()
-    unsupported = sorted({character for character in raw if not (character.isalpha() or character.isspace())})
+def normalize_message_text(value, max_words=MAX_MESSAGE_WORDS, max_letters=MAX_MESSAGE_LETTERS):
+    raw = str(value or "")
+    unsupported = sorted({character for character in raw if character not in MESSAGE_CHARACTERS + "abcdefghijklmnopqrstuvwxyz" and not character.isspace()})
     if unsupported:
-        raise MessageValidationError("Use letters and spaces only.")
+        raise MessageValidationError("Use A-Z, 0-9 and spaces only.")
 
-    text = " ".join(raw.split())
+    text = " ".join(raw.upper().split())
     if not text:
         raise MessageValidationError("Add at least one letter.")
 
     words = text.split()
-    if len(words) > MAX_MESSAGE_WORDS:
-        raise MessageValidationError(f"Use {MAX_MESSAGE_WORDS} words or fewer.")
+    if len(words) > max_words:
+        raise MessageValidationError(f"Use {max_words} words or fewer.")
 
     letter_count = sum(len(word) for word in words)
-    if letter_count > MAX_MESSAGE_LETTERS:
-        raise MessageValidationError(f"Use {MAX_MESSAGE_LETTERS} letters or fewer.")
+    if letter_count > max_letters:
+        raise MessageValidationError(f"Use {max_letters} letters or numbers or fewer.")
 
     return text
 
 
 def required_letters(text):
     return sorted({character for character in text if character != " "})
+
+
+def message_mode(value="known"):
+    if value not in ("known", "all"):
+        raise MessageValidationError("Choose Known or All signals.")
+    return value
 
 
 def validate_message_text(value, allowed_letters):
@@ -119,6 +127,7 @@ def save_draft(data_dir, draft):
     saved = dict(draft)
     saved["updated_at"] = utc_now()
     atomic_write_json(draft_path(data_dir, saved["sender_student_id"]), saved)
+    draft.update(saved)
     return saved
 
 
@@ -134,7 +143,10 @@ def create_message(
     allowed_letters,
     sender_student_uuid="",
     recipient_student_uuid="",
+    mode=None,
 ):
+    if mode is not None:
+        message_mode(mode)
     normalized = validate_message_text(text, allowed_letters)
     now = utc_now()
     message = {
@@ -160,6 +172,8 @@ def create_message(
         message["sender_student_uuid"] = str(sender_student_uuid)
     if recipient_student_uuid:
         message["recipient_student_uuid"] = str(recipient_student_uuid)
+    if mode is not None:
+        message["mode"] = mode
     return message
 
 

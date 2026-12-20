@@ -4,7 +4,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Key Message - Pappy's Internet Telegraph</title>
     <link rel="stylesheet" href="/static/style.css?v=20260802-1">
-    <link rel="stylesheet" href="/static/touch.css?v=20260915-read">
+    <link rel="stylesheet" href="/static/touch.css?v=20261219-messages-2">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body class="touch-ui"
@@ -28,6 +28,7 @@
                   data-message-key
                   data-recipient-id="{{ recipient.id }}"
                   data-word-index="{{ word_index }}"
+                  data-revision="{{ draft.updated_at }}"
                   data-message-key-word="{{ word_state.word }}"
                   data-message-key-morse="{{ expected_morse }}">
                 <section class="touch-message-panel touch-message-key-target">
@@ -59,10 +60,10 @@
                 </section>
 
                 <section class="touch-message-panel touch-message-key-actions">
+                    <button class="button secondary" type="button" data-message-play-draft data-recipient-id="{{ recipient.id }}" data-scope="word">Play Word</button>
                     <button class="button secondary" type="button" data-message-key-check>Check</button>
                     <button class="button secondary" type="button" data-message-key-retry>Clear</button>
-                    <button class="button secondary" type="button" data-message-key-hint {% if word_state.attempts < 1 %}disabled{% endif %}>Show Code</button>
-                    <button class="button primary" type="button" data-message-key-continue {% if word_state.attempts < 3 %}disabled{% endif %}>Continue With Help</button>
+                    <button class="button secondary" type="button" data-message-key-hint>Show Code</button>
                 </section>
             </main>
         {% else %}
@@ -76,6 +77,6 @@
             </main>
         {% endif %}
     </div>
-<script src="/static/app.js?v=20260908-security"></script>
+<script src="/static/app.js?v=20261219-messages-2"></script>
 </body>
 </html>

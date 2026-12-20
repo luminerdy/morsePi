@@ -21,6 +21,21 @@ from morsepi.messaging.message_store import (
 
 
 class MessageStoreTests(unittest.TestCase):
+    def test_digits_share_character_limits_and_decode_choices(self):
+        self.assertEqual("HI 2026", normalize_message_text("hi 2026"))
+        for invalid in ("9" * 41, "1 2 3 4 5 6", "HI!", "CAF\u00c9"):
+            with self.assertRaises(MessageValidationError):
+                normalize_message_text(invalid)
+        message = create_message("pappy", "astrid", "pappy-test", "2", ["2"], mode="all")
+        self.assertIn("2", choice_letters("2", ["E", "T", "A"]))
+        decoded, result = answer_message(message, 0, "2")
+        self.assertTrue(result["completed"])
+        self.assertEqual(["2"], decoded_words(decoded))
+
+    def test_five_words_and_forty_characters_are_accepted_at_the_boundary(self):
+        text = " ".join(["E" * 8] * 5)
+        self.assertEqual(text, normalize_message_text(text))
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.data_dir = Path(self.temp_dir.name) / "data"
@@ -37,9 +52,9 @@ class MessageStoreTests(unittest.TestCase):
         with self.assertRaises(MessageValidationError):
             normalize_message_text("HI!")
         with self.assertRaises(MessageValidationError):
-            normalize_message_text("ME AT TEN NOW")
+            normalize_message_text("ME AT TEN NOW ME TOO")
         with self.assertRaises(MessageValidationError):
-            normalize_message_text("E" * 21)
+            normalize_message_text("E" * 41)
 
     def test_message_rejects_letter_outside_intersection(self):
         with self.assertRaisesRegex(MessageValidationError, "R"):
