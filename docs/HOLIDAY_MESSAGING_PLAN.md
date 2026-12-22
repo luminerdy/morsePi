@@ -240,3 +240,24 @@ A full OS reboot was not performed: both sudo and the standard reboot action
 required interactive authentication. Application/kiosk restart and live health
 checks passed. Recovery evidence and the original data archive remain under
 `/home/morse/recovery/liara-empty-files-20261221T234249Z/` on the station.
+
+## APT index repair and OS upgrade: 2026-12-22 UTC
+
+A subsequent OS update on `.153` failed while parsing the downloaded Debian
+trixie armhf package index (`Problem parsing Provides` / `Problem with MergeList`).
+The installed package database passed its audit. The specific malformed index,
+APT binary caches, and original dpkg status were preserved under
+`/home/morse/recovery/apt-index-20261222T031022Z/`, and the index was downloaded
+again with normal repository verification. Package-list parsing then succeeded.
+
+The requested regular upgrade installed 319 updates and 26 new dependencies,
+with no removals; APT kept 21 packages back. Existing configuration files were
+preserved. A current station backup was created before installation and copied
+to local ignored `dist/`. The root upgrade service completed with exit status 0.
+
+A clean authenticated reboot loaded `6.18.65+rpt-rpi-v8`. This completes the
+previously outstanding full-reboot check. After reboot, `apt-get update`,
+`apt-get check`, and `dpkg --audit` succeeded; all 358 Morse tests passed without
+skips. The app, kiosk, message-sync timer, and remote-update timer are active;
+the kiosk has zero restarts and the application checkout remains clean at
+`c9eadbd`. Liara's message screen responds and Campbell remains selectable.
