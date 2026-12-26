@@ -4,6 +4,14 @@ User-facing changes from the product-documentation transition onward.
 Earlier development history is in the [project log](docs/PROJECT_PLAN.md).
 These dated entries are not numbered release tags.
 
+## 2026-12-25
+
+- Added Signal Maze to the Reward Arcade: finishing a Daily Mission earns five
+  minutes of station-local playtime per student, with touch, keyboard, and
+  standard gamepad controls. Saved allowances survive refreshes and restarts;
+  pause/disconnect handling and automatic return keep practice easy to resume.
+- Pi display and physical USB/Bluetooth controller checks remain pending.
+
 ## 2026-12-20
 
 - Optional holiday messaging adds a touchscreen keyboard, Known/All signals,

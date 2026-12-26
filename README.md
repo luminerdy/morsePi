@@ -29,6 +29,9 @@ effort, not just perfect scores.
   messages from family members.
 - **Keep going:** Daily Mission, warm-up, Signal Sprint, Signal Drop, and progress
   views offer different ways to practice.
+- **Earn a reward:** completing the Daily Mission unlocks five minutes of
+  [Signal Maze](docs/REWARD_ARCADE.md), an offline arcade game with touch and
+  standard USB/Bluetooth gamepad controls.
 - **Share a station:** separate student profiles keep practice histories apart;
   an adult PIN protects administration.
 

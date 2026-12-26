@@ -1,0 +1,108 @@
+// Run with: node --test tests/test_arcade_game.cjs (no npm dependencies).
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('morsepi/static/arcade.js', 'utf8');
+
+function game() {
+    let now = 2000, frame, pad = null, requests = 0, fail = false, exhausted = false, returnAction, destination;
+    const nodes = new Map();
+    const node = id => {
+        if (!nodes.has(id)) nodes.set(id, {disabled:false, hidden:false, textContent:'', listeners:{},
+            addEventListener(type, fn) { this.listeners[type] = fn; }});
+        return nodes.get(id);
+    };
+    const context = {fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}};
+    node('maze').getContext = () => context;
+    node('maze').width = 504; node('maze').height = 360;
+    const document = {body:{dataset:{remaining:'300',student:'pappy'}}, hidden:false, listeners:{},
+        getElementById:node, querySelector:() => ({content:'csrf'}), querySelectorAll:() => [],
+        addEventListener(type, fn) { this.listeners[type] = fn; }};
+    const sandbox = {document, performance:{now:() => now},
+        navigator:{getGamepads:() => [pad]}, AbortSignal, console,
+        requestAnimationFrame:fn => { frame = fn; }, window:{addEventListener() {},
+            setTimeout(fn) { returnAction = fn; }, location:{assign(path) { destination = path; }}},
+        fetch:async (_url, options) => {
+            requests++;
+            assert.equal(JSON.parse(options.body).student, 'pappy');
+            if (fail) throw new Error('Connection lost');
+            return {ok:true,json:async () => ({token:'paid',seconds:5,remaining:exhausted ? 0 : 300-requests*5})};
+        }};
+    vm.runInNewContext(source, sandbox);
+    return {node, document, requests:() => requests,
+        tick(ms=150) { now += ms; frame(now); },
+        pad(value) { pad = value; }, fail() { fail = true; }, exhaust() { exhausted = true; },
+        returnToPractice() { returnAction(); return destination; },
+        click(id) { node(id).listeners.click(); },
+        async flush() { await new Promise(resolve => setImmediate(resolve)); }};
+}
+
+test('all crystals and patrol spawn points are reachable', () => {
+    const rows = [...source.matchAll(/"([#.]{21})"/g)].map(match => match[1]);
+    assert.equal(rows.length, 15);
+    const cells = new Set();
+    rows.forEach((row,y) => [...row].forEach((c,x) => { if(c === '.') cells.add(`${x},${y}`); }));
+    const seen = new Set(['1,1']), queue = [[1,1]];
+    while(queue.length) {
+        const [x,y] = queue.pop();
+        for(const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]) {
+            const key = `${a},${b}`;
+            if(cells.has(key) && !seen.has(key)) { seen.add(key); queue.push([a,b]); }
+        }
+    }
+    assert.deepEqual(seen, cells);
+});
+
+test('pause stops play and renewal; resume keeps the allowance', async () => {
+    const g = game();
+    g.click('playButton'); await g.flush();
+    assert.equal(g.node('gameOverlay').hidden, true);
+    g.tick(); assert.match(g.node('gameScore').textContent, /^1 crystals/);
+    g.click('pauseButton');
+    const before = g.node('gameScore').textContent;
+    g.tick(6000);
+    assert.equal(g.node('gameScore').textContent, before);
+    assert.equal(g.requests(), 1);
+    g.click('playButton'); await g.flush();
+    assert.equal(g.requests(), 2);
+    assert.equal(g.node('gameOverlay').hidden, true);
+});
+
+test('failed renewal freezes gameplay and shows recovery message', async () => {
+    const g = game(); g.click('playButton'); await g.flush();
+    g.tick(); const before = g.node('gameScore').textContent;
+    g.fail(); g.tick(5000); await g.flush(); g.tick(5000);
+    assert.equal(g.node('gameScore').textContent, before);
+    assert.equal(g.node('gameOverlay').hidden, false);
+    assert.match(g.node('gameMessage').textContent, /Connection lost/);
+});
+
+test('gamepad action is edge triggered; disconnection pauses', async () => {
+    const g = game();
+    const pad = {connected:true,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]};
+    pad.buttons[0].pressed = true; g.pad(pad); g.tick(); await g.flush();
+    g.tick(); g.tick();
+    assert.equal(g.requests(),1);
+    assert.equal(g.node('gameOverlay').hidden,true);
+    g.pad(null); g.tick();
+    assert.equal(g.node('gameOverlay').hidden,false);
+    assert.match(g.node('gameMessage').textContent,/Reconnect/);
+});
+
+test('hiding the page while authorization is pending cannot resume play', async () => {
+    const g = game(); g.click('playButton');
+    g.document.hidden = true; g.document.listeners.visibilitychange();
+    await g.flush();
+    assert.equal(g.node('gameOverlay').hidden,false);
+    assert.equal(g.node('pauseButton').disabled,true);
+});
+
+test('last paid lease stops the game and returns to practice', async () => {
+    const g = game(); g.exhaust(); g.click('playButton'); await g.flush();
+    g.tick(5001);
+    assert.equal(g.node('gameOverlay').hidden,false);
+    assert.equal(g.node('playButton').disabled,true);
+    assert.equal(g.node('playTime').textContent,'0:00');
+    assert.equal(g.returnToPractice(),'/touch/daily');
+});

@@ -3,6 +3,7 @@
 - [Station instructions and practice rules](../KIDS_STATION_INSTRUCTIONS.md)
 - [Printable two-sided handout](../KIDS_QUICK_START_HANDOUT.pdf)
 - [Family messaging](../MESSAGING.md)
+- [Reward Arcade and gamepad controls](../REWARD_ARCADE.md)
 - [Why we teach Morse this way](../MORSE_LEARNING_BEST_PRACTICES.md)
 - [Privacy and student data](../PRIVACY_AND_FAMILY_DATA.md)
 
