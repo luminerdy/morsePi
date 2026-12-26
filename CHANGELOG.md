@@ -4,6 +4,11 @@ User-facing changes from the product-documentation transition onward.
 Earlier development history is in the [project log](docs/PROJECT_PLAN.md).
 These dated entries are not numbered release tags.
 
+## 2026-12-26
+
+- Fixed the 8BitDo Micro D-mode D-pad and Start mapping using the physical
+  controller's Linux input layout. Standard-mapped controllers remain supported.
+
 ## 2026-12-25
 
 - Added Signal Maze to the Reward Arcade: finishing a Daily Mission earns five

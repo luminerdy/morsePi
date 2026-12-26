@@ -60,7 +60,7 @@ class TouchScreensaverTests(unittest.TestCase):
                 # The arcade owns its gamepad/pause lifecycle. The shared idle
                 # overlay cannot observe gamepad input and would cover a game.
                 self.assertNotIn("/static/app.js", source, path.name)
-                self.assertIn("/static/arcade.js?v=1", source, path.name)
+                self.assertIn("/static/arcade.js?v=2", source, path.name)
             else:
                 self.assertIn("/static/app.js?v=20261219-messages-2", source, path.name)
 

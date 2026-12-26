@@ -177,12 +177,21 @@
             if (hadPad && running) pause("Controller disconnected", "Reconnect or use the touch arrows.");
             lastPadAction = false; hadPad = false; return;
         }
-        controller.textContent = "Gamepad connected · D-pad or left stick";
+        const rawMicro = pad.mapping !== "standard" && /8bitdo.*micro|2dc8.*9020/i.test(pad.id || "");
+        controller.textContent = rawMicro ? "8BitDo Micro connected · D-pad ready" : "Gamepad connected · D-pad or left stick";
         const pressed = i => !!pad.buttons[i]?.pressed;
-        const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
-        const dir = pressed(12) || y < -.5 ? "up" : pressed(13) || y > .5 ? "down" : pressed(14) || x < -.5 ? "left" : pressed(15) || x > .5 ? "right" : null;
+        // Micro D-mode exposes Linux ABS_HAT0X/Y as raw axes 6/7.
+        // Its buttons 12–15 are not the standard browser D-pad buttons.
+        const hatX = rawMicro ? pad.axes[6] || 0 : 0, hatY = rawMicro ? pad.axes[7] || 0 : 0;
+        const x = Math.abs(hatX) > .5 ? hatX : pad.axes[0] || 0;
+        const y = Math.abs(hatY) > .5 ? hatY : pad.axes[1] || 0;
+        let dir = null;
+        if ((!rawMicro && pressed(12)) || y < -.5) dir = "up";
+        else if ((!rawMicro && pressed(13)) || y > .5) dir = "down";
+        else if ((!rawMicro && pressed(14)) || x < -.5) dir = "left";
+        else if ((!rawMicro && pressed(15)) || x > .5) dir = "right";
         if (dir) wanted = dir;
-        const action = pressed(9) || pressed(0);
+        const action = pressed(rawMicro ? 11 : 9) || pressed(0);
         if (action && !lastPadAction) toggle();
         lastPadAction = action; hadPad = true;
     }

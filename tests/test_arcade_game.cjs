@@ -13,7 +13,10 @@ function game() {
             addEventListener(type, fn) { this.listeners[type] = fn; }});
         return nodes.get(id);
     };
-    const context = {fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}};
+    let points = [], rover = null;
+    const context = {fillRect() {}, beginPath() { points = []; },
+        moveTo(x,y) { points.push([x,y]); }, lineTo(x,y) { points.push([x,y]); }, closePath() {},
+        fill() { if (this.fillStyle === '#ffb34f') rover = [...points[0]]; }};
     node('maze').getContext = () => context;
     node('maze').width = 504; node('maze').height = 360;
     const document = {body:{dataset:{remaining:'300',student:'pappy'}}, hidden:false, listeners:{},
@@ -30,7 +33,7 @@ function game() {
             return {ok:true,json:async () => ({token:'paid',seconds:5,remaining:exhausted ? 0 : 300-requests*5})};
         }};
     vm.runInNewContext(source, sandbox);
-    return {node, document, requests:() => requests,
+    return {node, document, requests:() => requests, rover:() => rover,
         tick(ms=150) { now += ms; frame(now); },
         pad(value) { pad = value; }, fail() { fail = true; }, exhaust() { exhausted = true; },
         returnToPractice() { returnAction(); return destination; },
@@ -105,4 +108,40 @@ test('last paid lease stops the game and returns to practice', async () => {
     assert.equal(g.node('playButton').disabled,true);
     assert.equal(g.node('playTime').textContent,'0:00');
     assert.equal(g.returnToPractice(),'/touch/daily');
+});
+
+test('Micro raw D-mode hat axes move the rover in all four directions', async () => {
+    const g = game();
+    const pad = {id:'8BitDo Micro gamepad (Vendor: 2dc8 Product: 9020)',mapping:'',connected:true,
+        buttons:Array.from({length:16},()=>({pressed:false})), axes:Array(8).fill(0)};
+    g.pad(pad); g.click('playButton'); await g.flush();
+    g.tick(1900); const origin = g.rover();
+    assert.ok(origin);
+    pad.axes[6] = -1; g.tick(); assert.deepEqual(g.rover(),[origin[0]-24,origin[1]]);
+    pad.axes[6] = 0; pad.axes[7] = 1; g.tick(); assert.deepEqual(g.rover(),[origin[0]-24,origin[1]+24]);
+    pad.axes[7] = -1; g.tick(); assert.deepEqual(g.rover(),[origin[0]-24,origin[1]]);
+    pad.axes[7] = 0; pad.axes[6] = 1; g.tick(); assert.deepEqual(g.rover(),origin);
+    assert.match(g.node('controllerStatus').textContent,/Micro connected/);
+});
+
+test('Micro raw Start pauses; shoulder and home buttons do not become controls', async () => {
+    const g = game();
+    const pad = {id:'8BitDo Micro gamepad',mapping:'',connected:true,
+        buttons:Array.from({length:16},()=>({pressed:false})),axes:Array(8).fill(0)};
+    g.pad(pad); g.click('playButton'); await g.flush();
+    pad.buttons[9].pressed = true; pad.buttons[12].pressed = true; g.tick();
+    assert.equal(g.node('gameOverlay').hidden,true);
+    assert.match(g.node('gameScore').textContent,/^1 crystals/);
+    pad.buttons[11].pressed = true; g.tick();
+    assert.equal(g.node('gameOverlay').hidden,false);
+});
+
+test('standard-mapped Micro keeps standard Start and D-pad buttons', async () => {
+    const g = game();
+    const pad = {id:'8BitDo Micro gamepad',mapping:'standard',connected:true,
+        buttons:Array.from({length:16},()=>({pressed:false})),axes:Array(8).fill(0)};
+    g.pad(pad); pad.buttons[9].pressed = true; g.tick(); await g.flush();
+    assert.equal(g.node('gameOverlay').hidden,true);
+    pad.buttons[9].pressed = false; pad.buttons[13].pressed = true; g.tick();
+    assert.match(g.node('gameScore').textContent,/^1 crystals/);
 });

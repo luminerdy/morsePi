@@ -52,6 +52,12 @@ The Gamepad API requires a secure browser context; accessing the station over
 plain HTTP using its LAN IP may leave gamepad access unavailable. Touch controls
 remain usable. No extra controller Python library or GPIO connection is needed.
 
+The 8BitDo Micro should use its **D** switch position. Its **K** position sends
+keyboard input. On Pappy's Pi, D-mode exposes the D-pad as raw axes 6/7; Signal
+Maze handles that profile as well as Chromium's standard controller mapping.
+Raw Micro Start uses button 11. Changing controller modes may require pairing
+again because the modes advertise different Bluetooth identities.
+
 ## Implementation and verification
 
 `morsepi/learning/arcade_rewards.py` manages a student-local
