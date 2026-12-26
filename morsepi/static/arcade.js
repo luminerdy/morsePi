@@ -30,6 +30,7 @@
     let remaining = Number(document.body.dataset.remaining), token = null, deadline = 0;
     let pending = false, generation = 0, lastMove = 0, lastDrone = 0, invulnerable = 0;
     let lastPadAction = false, hadPad = false;
+    let continuousMovement = false;
 
     function open(x, y) { return layout[y]?.[x] === "."; }
     function canMove(actor, dir) {
@@ -104,17 +105,22 @@
         } else positions();
         return true;
     }
+    function stepPlayer(dir, now) {
+        facing = dir;
+        move(player, dir);
+        if (crystals.delete(`${player.x},${player.y}`)) collected++;
+        lastMove = now;
+        if (collision(now)) return true;
+        if (!crystals.size) {
+            level++; newBoard(); pause("Sector cleared!", `Great collecting! Sector ${level} is ready.`);
+            play.textContent = "Next sector"; return true;
+        }
+        return false;
+    }
     function update(now) {
-        if (now - lastMove >= 145) {
-            if (canMove(player, wanted)) facing = wanted;
-            move(player, facing);
-            if (crystals.delete(`${player.x},${player.y}`)) collected++;
-            lastMove = now;
-            if (collision(now)) return;
-            if (!crystals.size) {
-                level++; newBoard(); pause("Sector cleared!", `Great collecting! Sector ${level} is ready.`);
-                play.textContent = "Next sector"; return;
-            }
+        if (continuousMovement && now - lastMove >= 145) {
+            const dir = canMove(player, wanted) ? wanted : facing;
+            if (stepPlayer(dir, now)) return;
         }
         if (now - lastDrone >= Math.max(230, 400 - level * 15)) {
             drones.forEach(drone => {
@@ -190,7 +196,7 @@
         else if ((!rawMicro && pressed(13)) || y > .5) dir = "down";
         else if ((!rawMicro && pressed(14)) || x < -.5) dir = "left";
         else if ((!rawMicro && pressed(15)) || x > .5) dir = "right";
-        if (dir) wanted = dir;
+        if (dir) { wanted = dir; continuousMovement = true; }
         const action = pressed(rawMicro ? 11 : 9) || pressed(0);
         if (action && !lastPadAction) toggle();
         lastPadAction = action; hadPad = true;
@@ -206,11 +212,17 @@
         draw(now); requestAnimationFrame(frame);
     }
     document.querySelectorAll("[data-direction]").forEach(button => {
-        button.addEventListener("pointerdown", event => { event.preventDefault(); wanted = button.dataset.direction; });
+        button.addEventListener("pointerdown", event => {
+            event.preventDefault();
+            continuousMovement = false;
+            const now = performance.now();
+            // Each tap is one immediate step, never a buffered turn or auto-run.
+            if (running && now < deadline) stepPlayer(button.dataset.direction, now);
+        });
     });
     document.addEventListener("keydown", event => {
         const dir = {ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[event.key];
-        if (dir) { event.preventDefault(); wanted = dir; }
+        if (dir) { event.preventDefault(); wanted = dir; continuousMovement = true; }
         if (["Enter"," "].includes(event.key) && !event.repeat) { event.preventDefault(); toggle(); }
         if (event.key === "Escape" && (running || pending)) { event.preventDefault(); pause(); }
     });

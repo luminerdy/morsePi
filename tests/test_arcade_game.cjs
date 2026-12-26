@@ -19,8 +19,11 @@ function game() {
         fill() { if (this.fillStyle === '#ffb34f') rover = [...points[0]]; }};
     node('maze').getContext = () => context;
     node('maze').width = 504; node('maze').height = 360;
+    const arrows = ['up','down','left','right'].map(dir => {
+        const button = node(`arrow-${dir}`); button.dataset = {direction:dir}; return button;
+    });
     const document = {body:{dataset:{remaining:'300',student:'pappy'}}, hidden:false, listeners:{},
-        getElementById:node, querySelector:() => ({content:'csrf'}), querySelectorAll:() => [],
+        getElementById:node, querySelector:() => ({content:'csrf'}), querySelectorAll:() => arrows,
         addEventListener(type, fn) { this.listeners[type] = fn; }};
     const sandbox = {document, performance:{now:() => now},
         navigator:{getGamepads:() => [pad]}, AbortSignal, console,
@@ -38,6 +41,8 @@ function game() {
         pad(value) { pad = value; }, fail() { fail = true; }, exhaust() { exhausted = true; },
         returnToPractice() { returnAction(); return destination; },
         click(id) { node(id).listeners.click(); },
+        tap(dir) { node(`arrow-${dir}`).listeners.pointerdown({preventDefault() {}}); },
+        key(key) { document.listeners.keydown({key,repeat:false,preventDefault() {}}); },
         async flush() { await new Promise(resolve => setImmediate(resolve)); }};
 }
 
@@ -61,6 +66,7 @@ test('pause stops play and renewal; resume keeps the allowance', async () => {
     const g = game();
     g.click('playButton'); await g.flush();
     assert.equal(g.node('gameOverlay').hidden, true);
+    g.key('ArrowRight');
     g.tick(); assert.match(g.node('gameScore').textContent, /^1 crystals/);
     g.click('pauseButton');
     const before = g.node('gameScore').textContent;
@@ -74,6 +80,7 @@ test('pause stops play and renewal; resume keeps the allowance', async () => {
 
 test('failed renewal freezes gameplay and shows recovery message', async () => {
     const g = game(); g.click('playButton'); await g.flush();
+    g.key('ArrowRight');
     g.tick(); const before = g.node('gameScore').textContent;
     g.fail(); g.tick(5000); await g.flush(); g.tick(5000);
     assert.equal(g.node('gameScore').textContent, before);
@@ -115,7 +122,7 @@ test('Micro raw D-mode hat axes move the rover in all four directions', async ()
     const pad = {id:'8BitDo Micro gamepad (Vendor: 2dc8 Product: 9020)',mapping:'',connected:true,
         buttons:Array.from({length:16},()=>({pressed:false})), axes:Array(8).fill(0)};
     g.pad(pad); g.click('playButton'); await g.flush();
-    g.tick(1900); const origin = g.rover();
+    pad.axes[6] = 1; g.tick(1900); const origin = g.rover();
     assert.ok(origin);
     pad.axes[6] = -1; g.tick(); assert.deepEqual(g.rover(),[origin[0]-24,origin[1]]);
     pad.axes[6] = 0; pad.axes[7] = 1; g.tick(); assert.deepEqual(g.rover(),[origin[0]-24,origin[1]+24]);
@@ -129,7 +136,7 @@ test('Micro raw Start pauses; shoulder and home buttons do not become controls',
     const pad = {id:'8BitDo Micro gamepad',mapping:'',connected:true,
         buttons:Array.from({length:16},()=>({pressed:false})),axes:Array(8).fill(0)};
     g.pad(pad); g.click('playButton'); await g.flush();
-    pad.buttons[9].pressed = true; pad.buttons[12].pressed = true; g.tick();
+    pad.axes[6] = 1; pad.buttons[9].pressed = true; pad.buttons[12].pressed = true; g.tick();
     assert.equal(g.node('gameOverlay').hidden,true);
     assert.match(g.node('gameScore').textContent,/^1 crystals/);
     pad.buttons[11].pressed = true; g.tick();
@@ -144,4 +151,37 @@ test('standard-mapped Micro keeps standard Start and D-pad buttons', async () =>
     assert.equal(g.node('gameOverlay').hidden,true);
     pad.buttons[9].pressed = false; pad.buttons[13].pressed = true; g.tick();
     assert.match(g.node('gameScore').textContent,/^1 crystals/);
+});
+
+test('touch play starts still and each arrow tap moves exactly one square', async () => {
+    const g = game(); g.click('playButton'); await g.flush();
+    g.tick(1900); const origin = g.rover();
+    assert.match(g.node('gameScore').textContent,/^0 crystals/);
+    g.tap('right'); g.tick(10);
+    assert.deepEqual(g.rover(),[origin[0]+24,origin[1]]);
+    g.tick(500); g.tick(500);
+    assert.deepEqual(g.rover(),[origin[0]+24,origin[1]]);
+    assert.match(g.node('gameScore').textContent,/^1 crystals/);
+    g.tap('left'); g.tap('down'); g.tap('down'); g.tick(10);
+    assert.deepEqual(g.rover(),[origin[0],origin[1]+48]);
+});
+
+test('blocked touch tap neither keeps moving nor queues a later turn', async () => {
+    const g = game(); g.click('playButton'); await g.flush();
+    g.key('ArrowRight'); g.tick(1900); const position = g.rover();
+    // (2,2) is a wall: down at (2,1) must stop immediately.
+    g.tap('down'); g.tick(10); g.tick(300);
+    assert.deepEqual(g.rover(),position);
+    g.tap('right'); g.tick(10); g.tick(300);
+    assert.deepEqual(g.rover(),[position[0]+24,position[1]]);
+});
+
+test('touch input cannot move while paused or when its paid lease expired', async () => {
+    const g = game(); g.click('playButton'); await g.flush();
+    g.tick(1900); const position = g.rover();
+    g.click('pauseButton'); g.tap('right'); g.tick(10);
+    assert.deepEqual(g.rover(),position);
+    g.click('playButton'); await g.flush();
+    g.fail(); g.tick(5001); g.tap('down'); await g.flush(); g.tick(10);
+    assert.deepEqual(g.rover(),position);
 });

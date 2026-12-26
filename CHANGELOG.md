@@ -6,6 +6,8 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-26
 
+- Touchscreen arrows now move the rover one square per tap and stop, making
+  maze navigation easier. Controller and keyboard movement remains continuous.
 - Fixed the 8BitDo Micro D-mode D-pad and Start mapping using the physical
   controller's Linux input layout. Standard-mapped controllers remain supported.
 

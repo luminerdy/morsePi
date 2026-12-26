@@ -25,12 +25,16 @@ remaining allowance. Scores and the current board are not saved across reloads.
 
 ## Controls
 
-- **Touchscreen:** tap an arrow to choose a direction, then Pause or Resume.
+- **Touchscreen:** each arrow tap moves exactly one square, then stops. A tap
+  toward a wall does nothing and does not queue a later turn. Use Pause or
+  Resume to stop or restart the game timer.
 - **Keyboard:** arrows move; Enter or Space starts or pauses; Escape pauses.
 - **Gamepad:** D-pad or left stick moves; Start or the primary action button
   starts or pauses. Press a button after connecting so Chromium can detect it.
 
-The rover keeps moving until a wall; turns are buffered until the next opening.
+The rover starts still. With keyboard or gamepad controls it keeps moving until
+a wall; turns are buffered until the next opening. On-screen arrow taps switch
+to one-square movement immediately, including after using the controller.
 Hiding the page, losing focus, or disconnecting the controller pauses the game.
 
 ## USB and Bluetooth gamepads
