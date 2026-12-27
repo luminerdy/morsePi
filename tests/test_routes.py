@@ -92,8 +92,34 @@ class RouteRenderTests(unittest.TestCase):
             self.assertEqual(act("claim").status_code, 400)
         self.assertFalse(self.student_file("astrid", "island.json").exists())
 
+    def test_island_supplies_and_old_crop(self):
+        path = self.student_file("pappy", "island.json")
+        saved = app_module.island.load(path)
+        saved.update(garden=2, coins=3)
+        del saved["seeds"], saved["bait"]
+        app_module.atomic_write_json(path, saved)
+        def act(action, status=200, bed=0):
+            revision = app_module.island.load(path)["revision"]
+            response = self.client.post("/touch/island", json=dict(action=action, choice=bed, student="pappy",
+                                         day=app_module.today_key(), revision=revision))
+            self.assertEqual(response.status_code, status, response.text)
+            return app_module.island.load(path)
+        self.assertEqual(act("plant",400)["garden"], [3,0,0])
+        self.assertEqual(act("pick")["berries"],2)
+        self.assertEqual(act("buySeeds")["seeds"],4)
+        self.assertEqual(act("buyBait")["bait"],5)
+        self.assertEqual(act("buySeeds",400)["coins"],0)
+        saved = act("rake",bed=2)
+        saved.update(seeds=0,bait=0)
+        app_module.atomic_write_json(path,saved)
+        self.assertEqual(act("plant",400,2)["garden"],[0,0,1])
+        self.assertEqual(act("fish",400)["fish"],0)
+        self.assertEqual(act("forage")["bait"],1)
+        self.assertEqual(act("forage",400)["bait"],1)
+        self.assertEqual(act("fish")["bait"],0)
+
     def test_island_harvest_trade_and_decorate(self):
-        for revision, action in enumerate(["garden", "garden", "garden", "bake", "fish", "sell", "fish", "sell", "fish", "sell", "fish", "sell", "roof"]):
+        for revision, action in enumerate(["rake", "plant", "water", "pick", "bake", "fish", "sell", "fish", "sell", "fish", "sell", "fish", "sell", "roof"]):
             response = self.client.post("/touch/island", json=dict(action=action, choice=1, student="pappy",
                                          day=app_module.today_key(), revision=revision))
             self.assertEqual(response.status_code, 200, response.text)

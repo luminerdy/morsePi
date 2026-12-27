@@ -6,6 +6,9 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Drag tools across three garden beds and cast from the fishing pier. Wait for
+  a long tug to land a silverfin. The market now sells berry seeds and bait.
+
 - Added Telegraph Adventures with saved islands, Morse rescues and treasure
   locks, gardening, fishing, a bakery, cabin colors and Daily supply drops.
 - Removed Signal Maze and its five-minute play allowance.

@@ -6,7 +6,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Pappy’s Telegraph Adventures</title>
 <link rel="stylesheet" href="/static/touch.css?v=20261219-messages-2">
-<link rel="stylesheet" href="/static/island.css?v=1">
+<link rel="stylesheet" href="/static/island.css?v=2">
 </head>
 <body class="touch-ui">
 <main id="island" data-view='{{ view|tojson }}' data-catalog='{{ [friends,relics,places,costs,roofs]|tojson }}'
@@ -47,12 +47,13 @@
 {% endfor %}
 <button class="spot" data-panel="home" style="left:378px;top:202px">Cabin</button>
 <button class="spot" data-panel="garden" style="left:517px;top:295px">Garden</button>
-<button class="spot" data-panel="pond" style="left:704px;top:206px">Fish</button>
+<button class="spot" data-panel="pond" style="left:704px;top:206px">Pier</button>
 <button id="supply" data-panel="supply"></button>
 </section>
 <footer><button data-panel="book">Field book</button><button data-panel="market">Market & bakery</button><span id="hint"></span></footer>
 <dialog id="panel"><div id="content"></div><button id="close" aria-label="Back to island">×</button></dialog>
 </main>
 <script src="/static/app.js?v=20261219-messages-2"></script>
-<script src="/static/island.js?v=2"></script>
+<script src="/static/island-scenes.js?v=1"></script>
+<script src="/static/island.js?v=3"></script>
 </body></html>

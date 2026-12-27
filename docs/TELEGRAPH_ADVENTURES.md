@@ -14,8 +14,15 @@ still apply, and exploring leaves the saved trip balance intact.
   as Daily Mission attempts or affect mastery.
 - **Collect supplies.** After finishing Daily, visit Island and tap Claim supplies
   for 100 coins and six trips once that day. Claimed trips carry over.
-- **Visit the garden and pier.** Plant, water and pick berries. Cast a line and
-  reel in when the water turns green. Bake tarts and sell fish at the market.
+- **Garden.** Drag the rake to one of three beds, then drag seeds and the
+  watering can to it. Pull the ripe berries into the basket. Each bed saves
+  separately. A harvest gives two berries for a tart.
+- **Pier.** Drag the red float into the dashed water. Ignore the quick dips.
+  When the float stays down, drag it back to the wooden pier. Only landing
+  a fish uses bait.
+- **Market.** Start with three seeds and four bait. Buy a seed for two coins
+  or bait for one. Sell a fish for four coins or a berry tart for six. If you
+  run out of coins, seeds and bait, dig up a free worm at the market.
   These activities are always open, even with no trips left.
 - **Build trails.** Unlock Pearl Cove, Fern Woods and Dragon Peak in order
   for 30, 60 and 100 coins. Dragon Peak also needs eight active practice letters.

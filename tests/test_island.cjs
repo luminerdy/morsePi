@@ -12,7 +12,7 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
         showModal(){this.open=true;}, close(){this.open=false;}
     };
     const root = get("island");
-    const state = {revision:0, coins:0,energy:3,buddy:-1,roof:0,garden:0,open:1,finds:[0,0,0,0]};
+    const state = {revision:0, coins:0,energy:3,buddy:-1,roof:0,garden:[0,0,0],open:1,finds:[0,0,0,0]};
     const view = {state, codes:{A:".-"}, clues:["A"],day:"today",student:"test"};
     root.dataset.view=JSON.stringify(view);
     root.dataset.catalog=JSON.stringify([["Pip"],["Sun coin"],["Meadow"],[0],["Blue"]]);

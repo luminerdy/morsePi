@@ -6,7 +6,7 @@
     const colors = ["#478de0","#dd5863","#42b396","#ffb33e"];
     const fur = ["#ffae67","#98d867","#f3cb55","#baa1ec","#69cfd6","#ff91b2",
                  "#98c281","#c98855","#abd27e","#ff7751","#879bea","#dc8ade"];
-    let view = JSON.parse(root.dataset.view), busy = false, castTimer, audio, typed = "";
+    let view = JSON.parse(root.dataset.view), busy = false, stopScene, audio, typed = "";
     const marks = code => code.replaceAll(".", "•").replaceAll("-", "━");
     const button = (label, action, choice=0, cls="") =>
         `<button class="${cls}" data-action="${action}" data-choice="${choice}">${label}</button>`;
@@ -32,8 +32,8 @@
         el("companion").innerHTML = s.buddy < 0 ? "" : art(s.buddy);
         el("sprouts").innerHTML = Array.from({length:6},(_,i) =>
             `<g transform="translate(${505+i%3*24} ${244+Math.floor(i/3)*22})">
-            ${s.garden ? '<path d="M0 0Q-18-13 0-8Q17-16 0 0" fill="#90df67" stroke="#24614b"/>' : ''}
-            <circle r="${s.garden===2?6:3}" fill="${s.garden===2?'#ff5262':'#ffda88'}"/></g>`).join("");
+            ${s.garden[i%3]>=2 ? '<path d="M0 0Q-18-13 0-8Q17-16 0 0" fill="#90df67" stroke="#24614b"/>' : ''}
+            <circle r="${s.garden[i%3]===3?6:3}" fill="${s.garden[i%3]===3?'#ff5262':'#ffda88'}"/></g>`).join("");
         places.forEach((name,i) => {
             const spot = el("place"+i);
             spot.textContent = name + (i>=s.open ? " +" : "");
@@ -44,11 +44,12 @@
             !s.finds[0] ? "Tap Daisy Meadow to rescue Pip!" : "Tap a place to explore.";
     }
     function show(title, html) {
-        clearTimeout(castTimer);
+        stopScene?.();
+        stopScene = null;
         content.innerHTML = `<h2>${title}</h2>${html}<p id="notice" role="status"></p>`;
         if (!panel.open) panel.showModal();
     }
-    function close() { clearTimeout(castTimer); panel.close(); }
+    function close() { stopScene?.(); panel.close(); }
     function note(text) { el("notice").textContent = text; }
     function screen(name) {
         const s = state();
@@ -56,16 +57,16 @@
             show("Daily supplies", s.bonus===view.day ? "All collected! Come back tomorrow." :
                 "<p>Finish your Daily Mission for 100 coins and 6 more trips. Unused trips stay yours.</p>" +
                 (view.completed ? button("Collect supplies","claim") : '<a href="/touch/daily">Go to Daily</a>'));
-        } else if (name==="garden") {
-            show("Berry garden", ["Your garden is ready for seeds.","A little sprout! Give it a drink.","The berries are ripe!"][s.garden]+
-                button(["Plant a seed","Water the sprout","Pick 2 berries"][s.garden],"garden")+
-                row(s.berries+" berries",button("Visit bakery","market")));
+        } else if (name==="garden" || name==="pond") {
+            const stock = name==="garden" ? s.berries+" berries" : s.bait+" bait · "+s.fish+" fish";
+            const footer = row(stock,button("Market","market"),s.coins+" coins");
+            stopScene = IslandScenes[name](s,show,footer,note,action);
         } else if (name==="market") {
-            show("Market & bakery",`<p>Your basket holds ${s.berries} berries and ${s.fish} fish.</p>`+
+            show("Market & bakery · "+s.coins+" coins",`<p>${s.seeds} seeds · ${s.bait} bait · ${s.berries} berries · ${s.fish} fish</p>`+
+                row(button("Buy seed · 2 coins","buySeeds"),button("Buy bait · 1 coin","buyBait"))+
+                (!s.coins && !s.bait && !s.seeds ? button("Dig up a free worm","forage") : "")+
                 button("Bake & sell a tart · 2 berries for 6 coins","bake")+
                 button("Sell a fish · 4 coins","sell")+row(button("Garden","gardenPanel"),button("Fishing pier","pond")));
-        } else if (name==="pond") {
-            show("Silverfin pier",'<div id="dock">Cast your line</div><p>When the water turns green, tap Reel in!</p>'+row(button("Cast","cast"),button("Market","market")));
         } else if (name==="home") {
             show("My cabin", (s.buddy<0 ? "Rescue a friend in Daisy Meadow!" : pet(s.buddy)+friends[s.buddy]+" lives here.")+
                 "<p>Choose a roof. Keep every color you buy.</p>"+row(...roofs.map((r,i)=>
@@ -155,19 +156,8 @@
             el("signal").textContent = marks(typed)||"_";
             return;
         }
-        if (name==="cast") {
-            el("dock").textContent="Waiting for a fish…";
-            const reel = content.querySelector('[data-action="cast"]');
-            reel.disabled=true;
-            castTimer=setTimeout(()=>{
-                el("dock").classList.add("bite");
-                el("dock").textContent="A bite!";
-                reel.textContent="Reel in!";
-                reel.dataset.action="fish"; reel.disabled=false;
-            },900+Math.random()*1700);
-            return;
-        }
         busy = true;
+        content.inert=true;
         el("close").disabled=true;
         try {
             if (name==="physical") {
@@ -182,8 +172,9 @@
             view = await post("/touch/island",{action:name==="check"?"explore":name,choice:i,
                 answer:name==="check"?"key":typed,student:view.student,revision:state().revision,day:view.day});
             draw();
-            if (name==="garden") screen("garden");
-            else if (["sell","bake","fish"].includes(name)) screen("market");
+            if (["rake","plant","water","pick"].includes(name)) screen("garden");
+            else if (name==="fish") screen("pond");
+            else if (["sell","bake","buySeeds","buyBait","forage"].includes(name)) screen("market");
             else if (["roof","buddy"].includes(name)) screen("home");
             else {
                 const rescue = ["check","explore"].includes(name) && previous<6 && previous%2===0;
@@ -193,9 +184,10 @@
             }
             note(view.message);
         } catch (err) {
+            if (name==="fish") screen("pond");
             note(err.message);
             if (name==="explore") { typed=""; if (el("signal")) el("signal").textContent="_"; }
-        } finally { busy=false; el("close").disabled=false; }
+        } finally { busy=false; content.inert=false; el("close").disabled=false; }
     }
     root.addEventListener("click",event=>{
         const b=event.target.closest("button");
@@ -205,7 +197,7 @@
         else if (b.dataset.place!==undefined) explore(Number(b.dataset.place));
         else if (b.dataset.action) action(b.dataset.action,Number(b.dataset.choice));
     });
-    panel.addEventListener("cancel",e=>{ if (busy) e.preventDefault(); else clearTimeout(castTimer); });
+    panel.addEventListener("cancel",e=>{ if (busy) e.preventDefault(); else stopScene?.(); });
     new MutationObserver(()=>{
         if (document.body.classList.contains("touch-screensaver-active")) close();
     }).observe(document.body,{attributes:true,attributeFilter:["class"]});
