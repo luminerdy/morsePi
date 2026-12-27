@@ -44,6 +44,29 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_island_lighthouse(self):
+        path = self.student_file("pappy", "island.json")
+        state = app_module.island.load(path)
+        state.update(finds=[6, 7, 6, 6], open=4, buddy=0, berries=1)
+        app_module.atomic_write_json(path, state)
+        def send(action, answer="", status=200):
+            response = self.client.post("/touch/island", json=dict(
+                action=action, choice=0, student="pappy", answer=answer,
+                day=app_module.today_key(), revision=app_module.island.load(path)["revision"]))
+            self.assertEqual(response.status_code, status, response.text)
+            return response.get_json()
+        code = ".... --- -- ."
+        send("beacon", code, 400)
+        self.assertEqual(send("snack")["lights"], [True, False, True, True])
+        send("fish")
+        self.assertEqual(send("sell")["lights"], [True]*4)
+        send("beacon", ".", 400)
+        result = send("beacon", code)
+        self.assertTrue(result["state"]["beacon"])
+        self.assertEqual(result["beacon_code"], code.split())
+        send("beacon", code, 400)
+        self.assertEqual(app_module.island.load(path)["coins"], 59)
+
     def test_unlimited_trips_only_for_test_station_owner(self):
         for student, station, unlimited in (("pappy", "other", False), ("astrid", "pappy-test-station", False),
                                              ("pappy", "pappy-test-station", True)):

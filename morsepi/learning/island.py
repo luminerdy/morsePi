@@ -15,6 +15,12 @@ RAKE, SEED, SPROUT, RIPE, GROWING, FLOWER, RIPENING = range(7)
 GROW_SECONDS = 60
 RIPEN_SECONDS = 120
 SNACK_SECONDS = 600
+BEACON_WORD = "HOME"
+
+
+def lights(state):
+    return [count >= 6 and (i != 0 or state["hearts"] > 0)
+            and (i != 1 or state["caught"]) for i, count in enumerate(state["finds"])]
 
 
 def advance(state, now):
@@ -38,9 +44,12 @@ def load(path):
     state.setdefault("due", [0, 0, 0])
     state.setdefault("snack_at", 0)
     state.setdefault("hearts", 0)
+    state.setdefault("caught", bool(state.get("fish")))
+    state.setdefault("beacon", False)
     valid = (all(type(state.get(k)) is int and state[k] >= 0 for k in
                  ("revision", "coins", "energy", "berries", "fish", "seeds", "bait"))
              and isinstance(state.get("bonus"), str)
+             and type(state["caught"]) is bool and type(state["beacon"]) is bool
              and state.get("open") in range(1, 5)
              and isinstance(state.get("garden"), list) and len(state["garden"]) == 3
              and all(type(n) is int and n in range(7) for n in state["garden"])
@@ -69,7 +78,15 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False)
             raise ValueError(f"You need {amount - state['coins']} more coins.")
         state["coins"] -= amount
 
-    if action == "claim":
+    if action == "beacon":
+        if state["beacon"] or not all(lights(state)):
+            raise ValueError("The lighthouse needs four lights and can only be lit once.")
+        if answer != " ".join(MORSE_CODE[c] for c in BEACON_WORD):
+            raise ValueError("Send HOME to guide the boat in.")
+        state["beacon"] = True
+        state["coins"] += 50
+        note = "The boat is home! You earned 50 coins."
+    elif action == "claim":
         if not daily["completed"] or state["bonus"] == daily["date"]:
             raise ValueError("Finish a new Daily Mission for another supply drop.")
         state.update(bonus=daily["date"], coins=state["coins"]+100, energy=state["energy"]+6)
@@ -122,6 +139,7 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False)
             raise ValueError("Get bait at the market.")
         state["bait"] -= 1
         state["fish"] += 1
+        state["caught"] = True
         note = "Caught a silverfin! Trade it at the market."
     elif action in ("sell", "bake"):
         item, count, price = ("fish", 1, 4) if action == "sell" else ("berries", 2, 6)

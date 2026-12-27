@@ -6,6 +6,9 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Follow The Lost Lantern from Pip’s first rescue to a final Morse message.
+  Tap the lighthouse on the map for your next step.
+
 - Watch sprouts flower, water them again and return for ripe berries.
   The map and pier show garden reminders. Share a berry at the cabin to
   earn a friendship heart and five coins.

@@ -14,6 +14,12 @@ still apply, and exploring leaves the saved trip balance intact.
   as Daily Mission attempts or affect mastery.
 - **Collect supplies.** After finishing Daily, visit Island and tap Claim supplies
   for 100 coins and six trips once that day. Claimed trips carry over.
+- **The Lost Lantern.** Tap the lighthouse for a story clue and a shortcut.
+  Each region lights up after three rescues and three treasures. Share a berry
+  at the cabin for the meadow light and catch a fish for the cove light.
+  Each light clears a little fog. Send HOME one letter at a time to return
+  the boat to the pier and earn 50 coins once. Existing finds, hearts and fish
+  on hand count. Earlier saves have no record of already sold fish.
 - **Garden.** Drag the rake to one of three beds, then drag seeds and the
   watering can to it. Flowers open after one minute. Water them again and
   return two minutes later. Drag ripe berries into the basket for two berries.

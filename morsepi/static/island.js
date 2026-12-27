@@ -2,7 +2,10 @@
     "use strict";
     const el = id => document.getElementById(id);
     const root = el("island"), panel = el("panel"), content = el("content");
-    const [friends, relics, places, costs, roofs] = JSON.parse(root.dataset.catalog);
+    const catalog = JSON.parse(root.dataset.catalog);
+    const [friends, relics, places, costs, roofs] = catalog;
+    const quest = ()=>islandQuest(view,catalog);
+    let sent=[];
     const colors = ["#478de0","#dd5863","#42b396","#ffb33e"];
     const fur = ["#ffae67","#98d867","#f3cb55","#baa1ec","#69cfd6","#ff91b2",
                  "#98c281","#c98855","#abd27e","#ff7751","#879bea","#dc8ade"];
@@ -29,12 +32,45 @@
         <path d="M26 36L17 14L26 4L35 14Z" fill="#fff9dc" opacity=".56"/>
         <path d="M10 11L15 6H21" stroke="white" stroke-width="3" fill="none"/></svg>`;
     const state = () => view.state;
+    function goal() {
+        const q=quest(), label=el("goal");
+        const title=(state().beacon?"Boat home!":"Quest · "+q.count+"/4 lights");
+        const html=`<small>${title}</small>${q.label}`;
+        if (label.innerHTML!==html) label.innerHTML=html;
+        el("story").classList.toggle("lit",state().beacon);
+    }
+    function journal(news="") {
+        const q=quest(), done=state().beacon;
+        const lights=places.map((p,i)=>`<div class="${view.lights[i]?"bright":""}"><b>${view.lights[i]?"★":Math.min(6,state().finds[i])+"/6"}</b>${p}</div>`).join("");
+        const next=q.to==="practice"||q.to==="daily" ? `<a href="/touch/${q.to}">${q.label}</a>` :
+            button(done?"Visit the island":q.label==="Return tomorrow"?"Go fishing":q.label,done?"back":"nextQuest",0,"accent");
+        show(done?"Lighthouse Keeper":"The Lost Lantern",
+            '<div class="logbook">'+
+            (done?'<div class="crew">'+[0,4,8,9].map(pet).join("")+'</div>':
+              "<p>A storm blew out our lighthouse. Bring back four lights so the little boat can find its way home!</p>")+
+            '<div class="lights">'+lights+'</div>'+
+            (q.chapter?'<div class="letter"><b>'+q.chapter+'</b><p>'+q.story+'</p></div>':"")+
+            '<p>'+q.detail+'</p>'+row(next,button("Field book","book"))+"</div>");
+        if (news) note(news);
+        else if (done) note("Keep exploring for hidden caches or care for your crew.");
+    }
+    function transmit() {
+        typed="";
+        const i=sent.length;
+        show("Guide the boat home",row(...Array.from("HOME",(c,j)=>`<strong class="${j===i?"current":""}">${j<i?"✓ ":""}${c}</strong>`))+
+            row(button("Listen","hearBeacon"),`<span class="signal">${"HOME"[i]}  ${marks(view.beacon_code[i])}</span>`)+
+            '<div id="signal">_</div><div class="row pad">'+button("•","dot")+button("━","dash")+button("↶","erase")+"</div>"+
+            button("Send "+"HOME"[i],"sendBeacon",0,"accent"));
+        note("Copy the dots and dashes, then tap Send.");
+    }
     function draw() {
         const s = state();
         el("coins").textContent = s.coins+" coins";
         el("energy").textContent = view.unlimited ? "Unlimited trips" : s.energy+" trips";
         el("roof").setAttribute("fill",colors[s.roof]);
         el("companion").innerHTML = s.buddy < 0 ? "" : art(s.buddy);
+        el("mist").setAttribute("opacity",s.beacon?0:0.8-quest().count*0.17);
+        el("littleBoat").setAttribute("transform",s.beacon?"translate(759 285)":"translate(231 40)");
         places.forEach((name,i) => {
             const spot = el("place"+i);
             spot.textContent = name + (i>=s.open ? " +" : "");
@@ -81,6 +117,7 @@
         } else if (!text) text="Start a garden · Drag the rake to a bed";
         if (hint.textContent!==text) hint.textContent=text;
         hint.dataset.panel=destination;
+        goal();
         scene?.refresh?.(now);
     }
     function show(title, html) {
@@ -93,6 +130,7 @@
     function note(text) { el("notice").textContent = text; }
     function screen(name) {
         const s = state();
+        if (name==="story") return journal();
         if (name==="meadow") return explore(0);
         if (name==="supply") {
             show("Daily supplies", s.bonus===view.day ? "All collected! Come back tomorrow." :
@@ -166,12 +204,12 @@
             row(button("Use telegraph key","physical",i),button(view.unlimited?"Send":"Send · 1 trip","explore",i,"accent")));
     }
 
-    function listen(i) {
+    function listen(i, code=view.codes[view.clues[i]]) {
         audio ||= new AudioContext();
         audio.resume();
         let time = audio.currentTime + .03;
         const unit = Number(root.dataset.dot)/1000;
-        for (const symbol of view.codes[view.clues[i]]) {
+        for (const symbol of code) {
             const tone = audio.createOscillator(), gain = audio.createGain();
             tone.frequency.value = Number(root.dataset.tone);
             const end = time + unit*(symbol==="."?1:3);
@@ -195,6 +233,23 @@
     }
     async function action(name,i) {
         if (busy) return;
+        if (name==="story") return journal();
+        if (name==="nextQuest") {
+            const q=quest();
+            if (q.to==="place") return explore(q.place);
+            if (q.to==="signal") { sent=[]; return transmit(); }
+            return screen(q.to);
+        }
+        if (name==="hearBeacon") return listen(0,view.beacon_code[sent.length]);
+        if (name==="sendBeacon") {
+            if (typed!==view.beacon_code[sent.length]) {
+                typed="";
+                el("signal").textContent="_";
+                return note("Try this letter again. Tap Listen for the rhythm.");
+            }
+            if (sent.length<3) { sent.push(typed); return transmit(); }
+            name="beacon";
+        }
         if (name==="back") return close();
         if (name==="meadow") return explore(0);
         if (name==="gardenPanel") return screen("garden");
@@ -224,9 +279,17 @@
                 return;
             }
             const previous = state().finds[i];
+            const before=view.lights;
             view = await post("/touch/island",{action:name==="check"?"explore":name,choice:i,
-                answer:name==="check"?"key":typed,student:view.student,revision:state().revision,day:view.day});
+                answer:name==="check"?"key":name==="beacon"?[...sent,typed].join(" "):typed,student:view.student,revision:state().revision,day:view.day});
             draw();
+            if (name==="beacon") return journal(view.message);
+            const lit=view.lights.findIndex((value,index)=>value&&!before[index]);
+            if (lit>=0) {
+                show("A light shines!",'<div class="star">★</div><p>'+view.message+'</p><p>'+places[lit]+' shines through the fog. '+quest().count+' of 4 lights are on!</p>'+
+                    row(button("Next chapter","story",0,"accent"),button("Back to island","back")));
+                return;
+            }
             if (["rake","plant","water","pick"].includes(name)) screen("garden");
             else if (name==="fish") screen("pond");
             else if (["sell","bake","buySeeds","buyBait","forage"].includes(name)) screen("market");
@@ -234,7 +297,7 @@
             else {
                 const rescue = ["check","explore"].includes(name) && previous<6 && previous%2===0;
                 show(rescue?"A new friend!":"Island news",(rescue?pet(state().buddy):"")+
-                    "<p>"+view.message+"</p>"+row(button("Back to island","back"),button("Field book","book")));
+                    "<p>"+view.message+"</p>"+row(button("Back to island","back"),button("Quest · "+quest().label,"story",0,"accent")));
                 return;
             }
             note(view.message);
@@ -257,5 +320,9 @@
         if (document.body.classList.contains("touch-screensaver-active")) close();
     }).observe(document.body,{attributes:true,attributeFilter:["class"]});
     draw();
+    const intro="lost-lantern-intro-"+view.student;
+    try {
+        if (!localStorage.getItem(intro)) { journal(); localStorage.setItem(intro,"seen"); }
+    } catch { /* The story is also available from the map in private browsing. */ }
     setInterval(()=>care(),1000);
 })();

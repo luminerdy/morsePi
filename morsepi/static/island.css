@@ -66,3 +66,21 @@ p{max-width:550px;font-size:17px}
 .swatch{height:20px;width:62px;border-radius:12px;border:2px solid white}
 #content button{min-height:49px}
 #content .album button{min-height:72px}
+#story{position:absolute;right:9px;top:4px;display:flex;gap:6px;width:272px;height:60px;background:#243f62;border-color:#ffe79b;box-shadow:0 3px #183a46;text-align:left;font-size:16px;padding:3px 9px}
+#story svg{width:50px;flex:none}
+#story small{display:block;color:#ffe392;text-transform:uppercase;font-size:12px}
+#story:not(.lit) #beam{opacity:.12}
+#story.lit{background:#096453}
+#story.lit #beam{animation:drift 3s infinite}
+.logbook{display:grid;justify-items:center;gap:13px}
+.logbook p{font-size:16px;line-height:1.3}
+.lights{display:flex;gap:7px}
+.lights div{background:#dce8e8;border-radius:12px;padding:6px 2px;width:135px;font-size:14px}
+.lights b{display:block;font-size:19px}
+.lights .bright,.current{background:#ffda69;color:#6c3915}
+.letter{border-radius:13px;background:#ffeabe;padding:9px 14px}
+.letter b{color:#8e441b}
+.star{font-size:75px;color:#ffb728;text-shadow:0 4px #a45528}
+#panel:has(.logbook){padding:17px 20px}
+#content:has(.logbook){gap:10px}
+#content:has(.logbook) #notice:empty{display:none}
