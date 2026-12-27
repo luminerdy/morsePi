@@ -44,6 +44,9 @@ function islandQuest(view, catalog) {
         return step("Catch a silverfin","Cast from the pier. Wait for a long tug, then drag the float back. Its scales reveal the way!","pond");
     }
     if (!view.unlimited && !s.energy) {
+        if (view.rewards?.gift.trips) return step("Open island mail","Your practice earned more trips. Collect them at the mailbox!","mail");
+        if (view.rewards?.review) return step("Welcome back","Try "+view.rewards.review+" more signals for two bonus trips. Mistakes count too.","mail");
+        if (view.rewards?.today<5) return step("Earn a trip","Try five signals today to earn an extra trip.","mail");
         if (s.bonus===view.day) return step("Return tomorrow","Today's trips are done. Come back after tomorrow’s Daily. Your garden and pier are still open.","pond");
         return view.completed ? step("Claim supplies","Collect six trips to continue your search.","supply"):
             step("Finish Daily","Finish your Daily Mission and claim supplies for six more trips.","daily");

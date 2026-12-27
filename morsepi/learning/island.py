@@ -1,6 +1,7 @@
 """One saved island per local student. Routes hold the station transaction."""
 from time import time
 
+from morsepi.learning import island_rewards
 from morsepi.morse.codec import MORSE_CODE
 from morsepi.storage.durable_storage import atomic_write_json, read_json, StorageCorruption
 
@@ -46,9 +47,11 @@ def load(path):
     state.setdefault("hearts", 0)
     state.setdefault("caught", bool(state.get("fish")))
     state.setdefault("beacon", False)
+    state.setdefault("mail", island_rewards.empty())
     valid = (all(type(state.get(k)) is int and state[k] >= 0 for k in
                  ("revision", "coins", "energy", "berries", "fish", "seeds", "bait"))
              and isinstance(state.get("bonus"), str)
+             and island_rewards.valid(state["mail"])
              and type(state["caught"]) is bool and type(state["beacon"]) is bool
              and state.get("open") in range(1, 5)
              and isinstance(state.get("garden"), list) and len(state["garden"]) == 3
@@ -70,7 +73,7 @@ def clue(state, place, letters):
     return letters[index % len(letters)]
 
 
-def act(path, state, action, choice, letters, daily, answer, *, unlimited=False):
+def act(path, state, action, choice, letters, daily, answer, *, unlimited=False, earned=None):
     now = int(time())
     advance(state, now)
     def pay(amount):
@@ -78,7 +81,9 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False)
             raise ValueError(f"You need {amount - state['coins']} more coins.")
         state["coins"] -= amount
 
-    if action == "beacon":
+    if action == "mail" and earned is not None:
+        note = island_rewards.collect(state, earned)
+    elif action == "beacon":
         if state["beacon"] or not all(lights(state)):
             raise ValueError("The lighthouse needs four lights and can only be lit once.")
         if answer != " ".join(MORSE_CODE[c] for c in BEACON_WORD):

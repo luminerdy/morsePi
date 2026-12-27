@@ -6,6 +6,9 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Pip’s mailbox rewards saved and new Morse practice. Collect letter stamps,
+  day rewards and a welcome-back bonus after time away.
+
 - Follow The Lost Lantern from Pip’s first rescue to a final Morse message.
   Tap the lighthouse on the map for your next step.
 

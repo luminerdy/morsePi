@@ -84,3 +84,13 @@ p{max-width:550px;font-size:17px}
 #panel:has(.logbook){padding:17px 20px}
 #content:has(.logbook){gap:10px}
 #content:has(.logbook) #notice:empty{display:none}
+#mail{position:absolute;left:252px;top:151px;width:78px;background:#fff8dd;color:#633a2c;border-color:#713e2d;box-shadow:0 3px #713e2d}
+#mail.ready{background:#ffda69;box-shadow:0 3px #713e2d,0 0 0 4px #fff9e7}
+.mailbox{display:grid;gap:11px;justify-items:center}
+.mailbox .pet{width:66px;height:64px}
+.mailbox .row p{max-width:435px;text-align:left}
+.stamps{display:grid;grid-template-columns:repeat(13,36px);gap:5px}
+.stamps i{font-style:normal;background:#e3dfcd;color:#736c5d;border-radius:9px;line-height:34px;border:1px dashed #907c5d}
+.stamps .owned{background:#20776b;color:white;border:1px solid #115047}
+.stamps .fresh{background:#ffcf49;color:#653519;border:1px solid #c37726}
+#content:has(.mailbox) #notice:empty{display:none}

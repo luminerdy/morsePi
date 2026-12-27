@@ -124,7 +124,8 @@ const IslandScenes = (() => {
               <circle cx="-35" cy="-9" r="3" fill="#e6ffff"/></g>`).join("")}</g>
             <g stroke="#653a24" stroke-width="4">
             <path d="M0 169H148V250H0" fill="#d99856"/><path d="M0 195H148M0 222H148"/>
-            <path d="M39 198Q78 58 162 82" fill="none" stroke-width="7"/>
+            <path d="M39 198Q78 58 162 82" fill="none" stroke-width="7" stroke="${s.mail?.days.length>=7?"#ffd34d":"#653a24"}"/>
+            ${s.mail?.days.length>=7?'<circle cx="57" cy="157" r="11" fill="#ffd34d"/><circle cx="57" cy="157" r="4" fill="#376d88"/>':""}
             <path d="M39 198L53 162" stroke="#ffbf57" stroke-width="13"/></g>
             <rect x="214" y="92" width="355" height="127" rx="44" stroke="#bbf6eb" stroke-width="3" stroke-dasharray="9 8" fill="#70dcce" fill-opacity=".18"/>
             ${label(75,242,"Pier")}

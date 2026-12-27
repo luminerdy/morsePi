@@ -44,6 +44,61 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_island_mail(self):
+        path = self.student_file("pappy", "practice_attempts.jsonl")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        def record(day, count, mode="warmup"):
+            with path.open("a", encoding="utf8") as stream:
+                for i in range(count):
+                    stream.write(json.dumps(dict(timestamp=f"2025-01-{day:02d}T12:00:{i:02d}",
+                                                 mode=mode, target="E", correct=False))+"\n")
+        def collect(revision, status, student="pappy"):
+            result = self.client.post("/touch/island", json=dict(
+                student=student, revision=revision, action="mail", choice=0,
+                day=app_module.today_key(), coins=9999, earned={"blocks":9999}))
+            self.assertEqual(result.status_code, status, result.text)
+            return result.get_json()
+        collect(0, 400)
+        record(1, 5, "send")
+        record(4, 6)
+        record(5, 4)
+        self.assertIn("Island mail is ready!", self.client.get("/touch/daily").text)
+        collect(0, 409, "astrid")
+        state = collect(0, 200)["state"]
+        self.assertEqual((state["coins"], state["energy"], state["seeds"], state["bait"]), (13, 7, 5, 6))
+        self.assertEqual(state["mail"]["returns"], ["2025-01-04"])
+        self.assertEqual(state["mail"]["letters"], "")
+        collect(0, 409)
+        collect(1, 400)
+        record(5, 1)
+        self.assertEqual(collect(1, 200)["state"]["energy"], 8)
+        self.assertNotIn("Island mail is ready!", self.client.get("/touch/daily").text)
+        self.assertFalse(self.student_file("astrid", "island.json").exists())
+        self.client.set_cookie("morse_student_id", "astrid")
+        collect(0, 400, "astrid")
+
+    def test_island_history(self):
+        rewards = app_module.island_rewards
+        def history(active, stamps, dates=()):
+            return rewards.earned([{"timestamp":d} for d in dates], stamps, active, "ETANIM",
+                                  "2026-01-10", app_module.parse_attempt_time, 3, 10)
+        partial, activity = history("ETANIM", {"E":{"send":{"correct":3},"listen":{"correct":2}}},
+                                    ["2026-01-01"]*2 + ["2026-01-04"]*9 + ["bad","2027-01-01"])
+        self.assertEqual(partial["letters"], "E")
+        self.assertEqual(activity["review"], 10)
+        self.assertEqual(partial["blocks"], 2)
+        past, activity = history("ETANIMSO", {}, ["2026-01-07"] + ["2026-01-10"]*9)
+        self.assertEqual(activity["review"], 1)
+        state = app_module.island.load(self.student_file("pappy","island.json"))
+        rewards.collect(state, partial)
+        rewards.collect(state, past)
+        self.assertEqual(state["coins"], 26)
+        self.assertEqual(rewards.parcel(state["mail"], partial)["coins"], 0)
+        legacy = {"E":{"send":{"attempts":25, "correct":4}}}
+        older, _ = history("ETANIM", legacy, ["2026-01-01"]*10)
+        self.assertEqual(older["blocks"], 5)
+        self.assertEqual(older["letters"], "")
+
     def test_island_lighthouse(self):
         path = self.student_file("pappy", "island.json")
         state = app_module.island.load(path)

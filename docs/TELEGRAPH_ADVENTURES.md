@@ -6,6 +6,32 @@ Each student starts with three trips. A correct answer spends one trip and earns
 Pappy has unlimited trips on the test station. Normal clues and trail unlocks
 still apply, and exploring leaves the saved trip balance intact.
 
+## Mail from Pip
+
+Tap **Mail** by the cabin and **Open parcel**. Each local profile gets credit
+for saved practice from before the game arrived. Daily supplies are separate.
+
+| What you do | What you earn |
+|---|---|
+| Make five attempts, even across days | One coin |
+| Make at least five attempts on a local calendar day | One trip, one seed and one bait |
+| Reach three such days, even with breaks | A red scarf for your friends |
+| Reach seven such days | A gold fishing rod |
+| Earn an alphabet stamp | Three coins per letter |
+| Make ten attempts after a gap of three or more calendar days | Two extra trips and ten coins |
+
+Wrong answers count toward effort. Warm-ups, words, bonus practice and message
+events marked as effort count too. Return practice can span days. Another
+three-day gap starts a fresh review. Island play itself does not count.
+Get a starter letter right five times across scored modes for its stamp.
+Once you advance beyond the starter set, all active alphabet letters count.
+
+The mailbox uses saved practice totals as a fallback for older profiles.
+Only dated records can earn practice days or comeback bonuses. Each parcel is
+credited once, even if you spend the coins or revisit the island.
+
+## Island activities
+
 - **Rescue a friend.** Copy the signal with the dot and dash buttons, then tap
   Send. For the physical key, tap Use telegraph key first, key the letter, then
   tap Check. Clear resets the key for another attempt.

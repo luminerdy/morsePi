@@ -47,7 +47,7 @@ from morsepi.messaging.message_sync import AwsCliObjectStore, load_family_learni
 from morsepi.learning.practice_attempts import append_practice_attempt, normalize_timing_events, rounded_ms, set_attempts_path, timing_summary
 from morsepi.learning.rhythm_coach import rhythm_coach
 from morsepi.learning.read_choices import read_choices
-from morsepi.learning import island
+from morsepi.learning import island, island_rewards
 from morsepi.learning.practice_progress import all_mode_details, choose_next_letter, load_progress, mode_score, overall_score, progress_summary, record_attempt, save_progress, set_progress_path
 import morsepi.students.student_profiles as student_profile_store
 
@@ -4706,6 +4706,12 @@ def touch_menu():
     return render_practice_template("touch_menu.html")
 
 
+def island_practice_mail(letters, day):
+    return island_rewards.earned(load_all_effort_attempts(), load_progress(letters), letters,
+                                 starter_practice_letters, day, parse_attempt_time,
+                                 warmup_review_gap_days, warmup_review_goal)
+
+
 @app.route("/touch/island", methods=["GET", "POST"])
 def touch_island():
     student = g.current_student["id"]
@@ -4714,6 +4720,9 @@ def touch_island():
     state = island.load(path)
     daily = daily_mission_summary()
     letters = get_unlocked_practice_letters()
+    earned = None
+    if request.method == "GET":
+        earned, activity = island_practice_mail(letters, daily["date"])
     note = ""
     if request.method == "POST":
         data = request.get_json(silent=True)
@@ -4723,18 +4732,22 @@ def touch_island():
                 or data.get("day") != daily["date"]):
             return jsonify(message="Island changed. Reopen the island."), 409
         answer = data.get("answer")
+        if data.get("action") == "mail":
+            earned, activity = island_practice_mail(letters, daily["date"])
         if data.get("action") == "explore" and answer == "key":
             answer = "".join(get_current_key_morse().split())
             clear_key_state()
         try:
             note = island.act(path, state, data.get("action"), data["choice"], letters, daily, answer,
-                              unlimited=unlimited)
+                              unlimited=unlimited, earned=earned)
         except ValueError as error:
             return jsonify(message=str(error)), 400
     view = dict(state=state, student=student, unlimited=unlimited, day=daily["date"], completed=daily["completed"],
                 lights=island.lights(state), beacon_code=[island.MORSE_CODE[c] for c in island.BEACON_WORD],
                 clues=[island.clue(state, i, letters) for i in range(4)],
                 codes={letter: island.MORSE_CODE[letter] for letter in letters}, message=note)
+    if earned is not None:
+        view["rewards"] = dict(**activity, gift=island_rewards.parcel(state["mail"], earned))
     if request.method == "POST":
         return jsonify(view)
     return render_template("touch_island.html", view=view, friends=island.FRIENDS, relics=island.RELICS,
@@ -4759,9 +4772,18 @@ def touch_daily():
     practice_letters = get_unlocked_practice_letters()
     overall = get_learning_overall(practice_letters)
     daily = daily_mission_summary()
+    earned, activity = island_practice_mail(practice_letters, daily["date"])
+    try:
+        paid = island.load(student_data_path(g.current_student["id"], "island.json"))["mail"]
+        gift = island_rewards.parcel(paid, earned)
+    except StorageCorruption:
+        # An island needing recovery must not lock a learner out of Daily.
+        gift = {"coins": 0, "trips": 0}
 
     return render_template(
         "touch_daily.html",
+        island_mail=gift["coins"] or gift["trips"],
+        review_left=activity["review"],
         modes=scored_practice_mode_configs(),
         overall=overall,
         daily=daily,

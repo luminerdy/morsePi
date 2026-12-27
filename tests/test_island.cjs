@@ -42,6 +42,8 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     const state = {revision:0, coins:0,energy:3,buddy:-1,roof:0,garden:[0,0,0],open:1,finds:[0,0,0,0]};
     Object.assign(state,{due:[0,0,0],snack_at:0,berries:0});
     const view = {state, codes:{A:".-"}, clues:["A"],day:"today",student:"test",lights:[false,false,false,false]};
+    state.mail={letters:"",days:[]};
+    view.rewards={today:5,next:5,review:0,gift:{coins:4,letters:"A",days:1,returns:0,trips:1,blocks:1}};
     root.dataset.view=JSON.stringify(view);
     root.dataset.catalog=JSON.stringify([["Pip"],["Sun coin"],["Meadow"],[0],["Blue"]]);
     let requests=0;
@@ -54,6 +56,10 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
         fetch:async (url, options)=>{
             assert.equal(url,"/touch/island");
             const body=JSON.parse(options.body);
+            if (body.action==="mail") {
+                return {ok:true,json:async()=>({...view,state:{...state,mail:{letters:"A",days:["today"]}},
+                    rewards:{...view.rewards,gift:{letters:"",days:0,returns:0,trips:0,blocks:0,coins:0}}})};
+            }
             if (finale) {
                 if (body.action==="beacon") assert.equal(body.answer,".... --- -- .");
                 return {ok:true,json:async()=>({...view,lights:[true,true,true,true],beacon_code:["....","---","--","."],
@@ -96,4 +102,10 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
         await tap("sendBeacon");
     }
     assert.match(get("content").innerHTML,/Lighthouse Keeper/);
+    await tap("inbox");
+    assert.match(get("content").innerHTML,/4 coins · 1 trip · 1 seed · 1 bait/);
+    await tap("mail");
+    assert.match(get("content").innerHTML,/Special delivery/);
+    await tap("inbox");
+    assert.doesNotMatch(get("content").innerHTML,/Open parcel/);
 });

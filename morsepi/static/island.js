@@ -23,7 +23,8 @@
           <path d="${ears}"/><rect x="-21" y="-17" width="42" height="34" rx="16"/>
           <ellipse cy="8" rx="13" ry="8" fill="#fff6df" stroke="none"/>
           <path d="M-9-4v4M9-4v4M-3 5q3 5 6 0" fill="none" stroke-linecap="round" stroke-width="4"/>
-          <path d="M-16 4h4M12 4h4" stroke="#e06d60" stroke-linecap="round"/></g>`;
+          <path d="M-16 4h4M12 4h4" stroke="#e06d60" stroke-linecap="round"/>
+          ${view.state.mail?.days.length>=3?'<path d="M-15 14Q0 18 15 14L4 21H-6Z" fill="#f45459"/><circle cy="17" r="4" fill="#ffd96a"/>':""}</g>`;
     };
     const pet = i => `<svg class="pet" viewBox="-32 -36 64 58">${art(i)}</svg>`;
     const gem = i => `<svg class="gem" viewBox="0 0 52 42">
@@ -32,6 +33,35 @@
         <path d="M26 36L17 14L26 4L35 14Z" fill="#fff9dc" opacity=".56"/>
         <path d="M10 11L15 6H21" stroke="white" stroke-width="3" fill="none"/></svg>`;
     const state = () => view.state;
+    const hasMail = ()=>view.rewards && (view.rewards.gift.coins || view.rewards.gift.trips);
+    const quantity = (n,item)=>n && n+" "+item+(n===1?"":"s");
+    const parcelText = g => [quantity(g.coins,"coin"),quantity(g.trips,"trip"),quantity(g.days,"seed"),g.days&&g.days+" bait"].filter(Boolean).join(" · ");
+    function mailbox() {
+        const r=view.rewards, g=r.gift, paid=state().mail;
+        const days=paid.days.length+g.days, letters=paid.letters+g.letters;
+        const stamps=Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ",c=>
+            `<i class="${g.letters.includes(c)?"fresh":letters.includes(c)?"owned":""}">${c}</i>`).join("");
+        const progress=days<3?days+"/3 days for a pet scarf":days<7?days+"/7 days for a gold rod":"Pet scarf and gold rod earned!";
+        const link=r.review?'<a href="/touch/practice/run?mode=warmup">Warm up</a>':'<a href="/touch/practice">Practice</a>';
+        const message=r.review?"Welcome back! Try "+r.review+" more for 10 coins and 2 trips.":
+            g.returns?"Welcome back! You kept trying and found your rhythm again.":
+            hasMail()?"I saved your prizes from practice. Even the tricky tries count!":
+            "Every 5 tries earn a coin. Try 5 in one day for a trip, seed and bait.";
+        const detail=[g.blocks&&g.blocks*5+" tries",quantity(g.days,"practice day"),quantity(g.letters.length,"stamp"),quantity(g.returns,"comeback")].filter(Boolean);
+        show("Island mail · "+letters.length+"/26 stamps",'<div class="mailbox">'+
+            row(pet(0),'<p>'+message+' — Pip</p>')+
+            '<div class="stamps">'+stamps+'</div>'+
+            (hasMail()?'<p>'+detail.join(" · ")+'</p><strong>'+parcelText(g)+'</strong>':
+                '<p>'+r.next+' more for a coin · '+Math.min(5,r.today)+'/5 tries today</p>')+
+            '<p>'+progress+'</p>'+row(hasMail()?button("Open parcel","mail",0,"accent"):"",link,button("How to earn","rules"))+'</div>');
+    }
+    function rules() {
+        show("Pip’s reward guide",'<div class="letter"><p>Every 5 tries earn 1 coin, even across days. Wrong answers count!</p></div>'+
+            '<p>Try 5 in a day for a trip, seed and bait. Earn a pet scarf after 3 days and a gold rod after 7. Days can be apart.</p>'+
+            '<p>Get a starter letter right 5 times or unlock the next set. Each new letter stamp earns 3 coins.</p>'+
+            '<p>After 3 days away, try 10 times for 2 trips and 10 coins. Warm-ups count too!</p>'+
+            row(button("Back to mail","inbox"),button("Daily supplies","supplies")));
+    }
     function goal() {
         const q=quest(), label=el("goal");
         const title=(state().beacon?"Boat home!":"Quest · "+q.count+"/4 lights");
@@ -77,6 +107,8 @@
             spot.classList.toggle("locked", i>=s.open);
         });
         el("supply").textContent = s.bonus===view.day ? "Supplies collected" : view.completed ? "Claim supplies!" : "Daily supplies";
+        el("mail").textContent=hasMail()?"Mail!":"Mail";
+        el("mail").classList.toggle("ready",!!hasMail());
         care(true);
     }
     function care(redraw=false) {
@@ -131,6 +163,7 @@
     function screen(name) {
         const s = state();
         if (name==="story") return journal();
+        if (name==="mail") return mailbox();
         if (name==="meadow") return explore(0);
         if (name==="supply") {
             show("Daily supplies", s.bonus===view.day ? "All collected! Come back tomorrow." :
@@ -234,6 +267,9 @@
     async function action(name,i) {
         if (busy) return;
         if (name==="story") return journal();
+        if (name==="rules") return rules();
+        if (name==="inbox") return mailbox();
+        if (name==="supplies") return screen("supply");
         if (name==="nextQuest") {
             const q=quest();
             if (q.to==="place") return explore(q.place);
@@ -280,9 +316,19 @@
             }
             const previous = state().finds[i];
             const before=view.lights;
+            const rewards=view.rewards;
             view = await post("/touch/island",{action:name==="check"?"explore":name,choice:i,
                 answer:name==="check"?"key":name==="beacon"?[...sent,typed].join(" "):typed,student:view.student,revision:state().revision,day:view.day});
+            view.rewards ??= rewards;
             draw();
+            if (name==="mail") {
+                const days=state().mail.days.length, old=days-rewards.gift.days;
+                show("Special delivery!",pet(0)+'<strong>'+parcelText(rewards.gift)+'</strong>'+
+                    (old<3 && days>=3?"<p>Your friends have a new red scarf!</p>":"")+
+                    (old<7 && days>=7?"<p>A gold fishing rod is waiting at the pier!</p>":"")+
+                    row(button("Back to island","back"),button("My stamps","inbox")));
+                return note(view.message);
+            }
             if (name==="beacon") return journal(view.message);
             const lit=view.lights.findIndex((value,index)=>value&&!before[index]);
             if (lit>=0) {
