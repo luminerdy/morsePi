@@ -6,6 +6,9 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Unwrap gifts from island friends after practice mail and Daily supply drops.
+  Golden seeds, star bait and treasure maps give bonuses during play.
+
 - Pip’s mailbox rewards saved and new Morse practice. Collect letter stamps,
   day rewards and a welcome-back bonus after time away.
 

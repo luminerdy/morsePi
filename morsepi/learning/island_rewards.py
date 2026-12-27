@@ -1,7 +1,34 @@
 """Read-only practice history translated into island mail, per local student."""
 from collections import Counter
 from datetime import date
+from random import shuffle
 from string import ascii_uppercase
+
+
+PRIZES = ("gold", "star", "maps")
+
+
+def surprises(state):
+    mail = state["mail"]
+    return (len(mail["days"]) + len(mail["letters"]) // 3 + len(mail["returns"])
+            + state["daily_boxes"] - state["opened"])
+
+
+def unwrap(state, bulk):
+    count = surprises(state)
+    if count <= 0:
+        raise ValueError("No unopened presents yet. Check your practice mail.")
+    for _ in range(count if bulk else 1):
+        if not state["bag"]:
+            state["bag"] = list(PRIZES)
+            shuffle(state["bag"])
+        prize = state["bag"].pop()
+        state[prize] += 1
+        # Special supplies are included in the regular stock counts.
+        if prize in ("gold", "star"):
+            state["seeds" if prize == "gold" else "bait"] += 1
+        state["opened"] += 1
+    return "Your gifts are ready to use!"
 
 
 def empty():

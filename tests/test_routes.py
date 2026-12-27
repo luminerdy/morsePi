@@ -44,6 +44,49 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    @patch.object(app_module.island, "time", return_value=1000)
+    def test_island_surprises(self, clock):
+        island = app_module.island
+        path = self.student_file("pappy", "island.json")
+        old = island.load(path)
+        for key in ("bag", "daily_boxes", "opened", "gold", "maps", "star", "gold_beds"):
+            del old[key]
+        old["mail"].update(days=["2025-01-01"], returns=["2025-01-01"], letters="ETA")
+        app_module.atomic_write_json(path, old)
+        def unwrap(revision, choice, status):
+            response = self.client.post("/touch/island", json=dict(student="pappy", day=app_module.today_key(),
+                                        revision=revision, action="unwrap", choice=choice, surprises=100))
+            self.assertEqual(response.status_code, status, response.text)
+            return response.get_json()
+        first = unwrap(0,0,200)
+        self.assertEqual(first["surprises"], 2)
+        self.assertNotIn("bag", first["state"])
+        unwrap(0,0,409)
+        self.assertEqual(unwrap(1,1,200)["surprises"], 0)
+        unwrap(2,0,400)
+        state = island.load(path)
+        self.assertEqual([state[k] for k in ("star","gold","maps")], [1,1,1])
+        def act(action, answer=""):
+            island.act(path, state, action, 0, ["E"], {}, answer)
+        act("fish")
+        self.assertEqual((state["bait"],state["fish"],state["star"]), (4,2,0))
+        with self.assertRaises(ValueError):
+            act("explore","-")
+        self.assertEqual(state["maps"], 1)
+        act("explore",".")
+        self.assertEqual((state["coins"],state["maps"]), (20,0))
+        act("rake")
+        act("plant")
+        state = island.load(path)
+        self.assertEqual(state["gold_beds"], [True,False,False])
+        act("water")
+        clock.return_value += 60
+        act("water")
+        clock.return_value += 120
+        act("pick")
+        self.assertEqual((state["berries"],state["seeds"],state["gold"]), (4,3,0))
+        self.assertFalse(any(state["gold_beds"]))
+
     def test_island_mail(self):
         path = self.student_file("pappy", "practice_attempts.jsonl")
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -165,6 +208,7 @@ class RouteRenderTests(unittest.TestCase):
         with patch.object(app_module, "daily_mission_summary", return_value=dict(date=payload["day"], completed=True)):
             claim = act("claim").get_json()
             self.assertEqual(claim["state"]["energy"], 7)
+            self.assertEqual(claim["surprises"], 1)
             self.assertEqual(claim["state"]["coins"], 120)
             payload["revision"] = 3
             self.assertEqual(act("claim").status_code, 400)

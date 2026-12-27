@@ -48,10 +48,22 @@ def load(path):
     state.setdefault("caught", bool(state.get("fish")))
     state.setdefault("beacon", False)
     state.setdefault("mail", island_rewards.empty())
+    state.setdefault("daily_boxes", int(bool(state.get("bonus"))))
+    state.setdefault("bag", [])
+    state.setdefault("gold_beds", [False]*3)
+    for key in ("opened", *island_rewards.PRIZES):
+        state.setdefault(key, 0)
     valid = (all(type(state.get(k)) is int and state[k] >= 0 for k in
                  ("revision", "coins", "energy", "berries", "fish", "seeds", "bait"))
              and isinstance(state.get("bonus"), str)
              and island_rewards.valid(state["mail"])
+             and all(type(state[k]) is int and state[k] >= 0
+                     for k in ("daily_boxes", "opened", *island_rewards.PRIZES))
+             and state["gold"] <= state["seeds"] and state["star"] <= state["bait"]
+             and isinstance(state["gold_beds"], list) and len(state["gold_beds"]) == 3
+             and all(type(x) is bool for x in state["gold_beds"])
+             and isinstance(state["bag"], list) and all(x in island_rewards.PRIZES for x in state["bag"])
+             and len(set(state["bag"])) == len(state["bag"]) and island_rewards.surprises(state) >= 0
              and type(state["caught"]) is bool and type(state["beacon"]) is bool
              and state.get("open") in range(1, 5)
              and isinstance(state.get("garden"), list) and len(state["garden"]) == 3
@@ -83,6 +95,8 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
 
     if action == "mail" and earned is not None:
         note = island_rewards.collect(state, earned)
+    elif action == "unwrap" and choice in (0, 1):
+        note = island_rewards.unwrap(state, bulk=choice == 1)
     elif action == "beacon":
         if state["beacon"] or not all(lights(state)):
             raise ValueError("The lighthouse needs four lights and can only be lit once.")
@@ -95,7 +109,8 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
         if not daily["completed"] or state["bonus"] == daily["date"]:
             raise ValueError("Finish a new Daily Mission for another supply drop.")
         state.update(bonus=daily["date"], coins=state["coins"]+100, energy=state["energy"]+6)
-        note = "Supply drop! 100 coins and 6 expeditions."
+        state["daily_boxes"] += 1
+        note = "Supply drop! 100 coins, 6 expeditions and a surprise."
     elif action in ("buySeeds", "buyBait"):
         item, price = ("seeds", 2) if action == "buySeeds" else ("bait", 1)
         pay(price)
@@ -129,6 +144,10 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
                 raise ValueError("Buy a seed at the market.")
             state["seeds"] -= 1
             following, note = SPROUT, "Planted! Bring the watering can."
+            if state["gold"]:
+                state["gold"] -= 1
+                state["gold_beds"][choice] = True
+                note = "Golden seed! Water it to grow four berries."
         elif stage == SPROUT:
             state["due"][choice] = now + GROW_SECONDS
             following, note = GROWING, "Watch for flowers in 1 minute. Water them again!"
@@ -136,8 +155,10 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
             state["due"][choice] = now + RIPEN_SECONDS
             following, note = RIPENING, "Berries in 2 minutes! Try a fishing trip."
         else:
-            state["berries"] += 2
-            following, note = RAKE, "Picked 2 berries! Bake a tart or share a snack."
+            amount = 4 if state["gold_beds"][choice] else 2
+            state["gold_beds"][choice] = False
+            state["berries"] += amount
+            following, note = RAKE, f"Picked {amount} berries! Bake a tart or share a snack."
         state["garden"][choice] = following
     elif action == "fish":
         if not state["bait"]:
@@ -146,6 +167,10 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
         state["fish"] += 1
         state["caught"] = True
         note = "Caught a silverfin! Trade it at the market."
+        if state["star"]:
+            state["star"] -= 1
+            state["fish"] += 1
+            note = "Star bait! Two silverfin in one catch!"
     elif action in ("sell", "bake"):
         item, count, price = ("fish", 1, 4) if action == "sell" else ("berries", 2, 6)
         if state[item] < count:
@@ -187,6 +212,10 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
         else:
             state["buddy"] = item
             note = f"Rescued {FRIENDS[item]}! You earned 10 coins."
+        if state["maps"]:
+            state["maps"] -= 1
+            state["coins"] += 10
+            note += " Treasure map bonus! 10 extra coins."
     else:
         raise ValueError("Choose an available island activity.")
     state["revision"] += 1

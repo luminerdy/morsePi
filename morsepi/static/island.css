@@ -94,3 +94,16 @@ p{max-width:550px;font-size:17px}
 .stamps .owned{background:#20776b;color:white;border:1px solid #115047}
 .stamps .fresh{background:#ffcf49;color:#653519;border:1px solid #c37726}
 #content:has(.mailbox) #notice:empty{display:none}
+#gifts{position:absolute;left:9px;bottom:9px;width:94px;display:flex;justify-content:center;gap:3px;background:#fff4cb;color:#75344b;border-color:#75344b;box-shadow:0 3px #75344b;padding:3px;font-size:15px}
+#gifts svg{width:40px}
+#content .parcel{background:#ffebbd;color:#713248;border-color:#df9a57;box-shadow:0 3px #df9a57;padding:3px 30px}
+.parcel svg{width:105px;animation:bob 1.1s ease-in-out infinite alternate}
+.prize{width:175px;display:grid;justify-items:center;gap:3px;background:#ffe7b5;border-radius:14px;padding:7px 2px;font-size:15px}
+.prize svg{width:43px}
+.unwrapped .prize svg{width:85px}
+.unwrapped{animation:unwrap .35s ease-out}
+.giftNote{max-width:380px;text-align:left}
+#content:has(.prize){gap:9px}
+#panel:has(.prize){padding:14px 18px}
+@keyframes unwrap{0%{transform:scale(.4) rotate(-6deg)}70%{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){.parcel svg,.unwrapped{animation:none}}

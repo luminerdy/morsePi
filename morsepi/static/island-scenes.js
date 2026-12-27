@@ -40,9 +40,10 @@ const IslandScenes = (() => {
     const clock = seconds => Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
     const drop = '<path d="M0-16Q-22 10 0 12Q22 10 0-16Z" fill="#48bfff" stroke="white" stroke-width="3"/><path d="M-5 1v3" stroke="white" stroke-width="3" stroke-linecap="round"/>';
     const flower = '<g fill="#fff7ce" stroke="#b64c60" stroke-width="1.5"><path d="M0-8C12-23 20-3 10 0C24 11 3 20 0 9C-8 22-22 6-10 0C-20-10-5-20 0-8Z"/><circle r="5" fill="#ffb327"/></g>';
-    function plant(stage) {
+    const goldenBerries=berries.replace("#f44865","#ffd335").replace("#91264a","#8b531e");
+    function plant(stage, gold=false) {
         if (stage<2) return "";
-        const crown = stage===3?berries:stage===5?flower:stage===6?
+        const crown = stage===3?(gold?goldenBerries:berries):stage===5?flower:stage===6?
             '<g fill="#ffc383" stroke="#983d38" stroke-width="2"><circle cx="-8" r="9"/><circle cx="9" cy="4" r="9"/></g>':"";
         return `<ellipse cy="18" rx="50" ry="7" fill="#502b24" opacity=".4"/>
           <g transform="translate(0 19) scale(${stage===2 ? 0.48 : stage===4 ? 0.78 : 1})">
@@ -59,7 +60,7 @@ const IslandScenes = (() => {
             ${[-25,-4,17].map(y=>stage ? `<path d="M-69 ${y}h138" stroke="#693721" stroke-width="8" stroke-linecap="round"/>` :
                 `<path d="M-60 ${y}l-7-12 15 6 7-9 5 15m60 1-4-14 9 7 11-7-3 14" fill="#83bf49"/>`).join("")}
             <g id="crop${i}"></g><g id="caption${i}"></g></g>`).join("");
-        const tools = ["Rake","Seeds × "+s.seeds,"Water","Basket"].map((name,i)=>`<g transform="translate(${75+150*i} 195)">
+        const tools = ["Rake",s.gold?"Gold × "+s.gold:"Seeds × "+s.seeds,"Water","Basket"].map((name,i)=>`<g transform="translate(${75+150*i} 195)">
             <rect x="-69" y="-30" width="138" height="81" rx="14" fill="#ffedbb" stroke="#945727" stroke-width="3"/>
             ${icons[i]}${label(0,43,name)}</g>`).join("");
         show("Berry garden",frame(`<rect y="54" width="600" height="196" fill="#9dd361"/>
@@ -74,11 +75,11 @@ const IslandScenes = (() => {
             s.garden.forEach((stage,i)=>{
                 if (shown[i]!==stage) {
                     if (shown[i]!==undefined) changed=true;
-                    svg.querySelector("#crop"+i).innerHTML=plant(stage);
+                    svg.querySelector("#crop"+i).innerHTML=plant(stage,s.gold_beds?.[i]);
                     shown[i]=stage;
                 } else if (stage!==4 && stage!==6) return;
                 const left=Math.max(0,(s.due?.[i]||0)-now);
-                svg.querySelector("#caption"+i).innerHTML=label(0,45,names[stage]+(left?" "+clock(left):""));
+                svg.querySelector("#caption"+i).innerHTML=label(0,45,(s.gold_beds?.[i]?"★ ":"")+names[stage]+(left?" "+clock(left):""));
             });
             if (changed) note(s.garden.includes(3)?"Berries are ripe! Drag them into the basket.":"Flowers are open! Drag the watering can to them.");
         }
@@ -87,7 +88,7 @@ const IslandScenes = (() => {
         drag(svg,(x,y)=>{
             source=bedAt(x,y);
             tool=y>=162 ? Math.floor(x/150) : -1;
-            if (source>=0 && s.garden[source]===3) ghost.innerHTML=berries;
+            if (source>=0 && s.garden[source]===3) ghost.innerHTML=s.gold_beds?.[source]?goldenBerries:berries;
             else if (tool>=0 && tool<3) ghost.innerHTML=icons[tool];
             else { note("Start on a tool or on ripe berries."); return false; }
             return true;
@@ -131,6 +132,7 @@ const IslandScenes = (() => {
             ${label(75,242,"Pier")}
             <line id="line" x1="162" y1="82" x2="101" y2="190" stroke="white" stroke-width="2"/>
             <g id="float" transform="translate(101 190)">
+            ${s.star?'<path d="M-32-34l5 10 12 2-9 8 2 11-10-5-10 5 2-11-9-8 12-2Z" fill="#ffd34a" stroke="#834617" stroke-width="2"/>':""}
             <ellipse rx="35" ry="14" fill="none" stroke="#fff9bc" stroke-width="3"/>
             <g id="bob"><path d="M0-30V23" stroke="#632d20" stroke-width="5"/><circle r="18" fill="#fff9df" stroke="#6a3823" stroke-width="3"/><path d="M-17 0a17 17 0 0 1 34 0Z" fill="#fb513b"/></g></g>
             <g id="catch"></g>`)+footer);

@@ -33,6 +33,42 @@
         <path d="M26 36L17 14L26 4L35 14Z" fill="#fff9dc" opacity=".56"/>
         <path d="M10 11L15 6H21" stroke="white" stroke-width="3" fill="none"/></svg>`;
     const state = () => view.state;
+    const parcelArt = `<svg viewBox="0 0 120 106" aria-hidden="true">
+        <ellipse cx="60" cy="97" rx="50" ry="7" fill="#b87d41" opacity=".3"/>
+        <g stroke="#75344b" stroke-width="4" stroke-linejoin="round">
+        <rect x="17" y="41" width="86" height="55" rx="7" fill="#ec536b"/>
+        <rect x="10" y="28" width="100" height="23" rx="6" fill="#ff8e78"/>
+        <path d="M50 28h20v68H50Z" fill="#ffdb65"/>
+        <path d="M60 28C-8 28 31-24 60 28C89-24 128 28 60 28Z" fill="#ffcd54"/>
+        <circle cx="60" cy="27" r="9" fill="#fff0ae"/></g>
+        <path d="M27 61v19M20 36h14" stroke="#ffbd9d" stroke-width="5" stroke-linecap="round"/></svg>`;
+    const prizes = [
+        ["gold",1,"Golden seed","I found this under a sunflower! Plant it for four berries instead of two.","Garden","gardenPanel",
+            '<path d="M30 51Q-5 30 29 18Q65 30 30 51Z" fill="#ffc73c"/><path d="M30 23L15 13L28 15L35 5L36 16L48 13Z" fill="#68ce83"/><path d="M22 30h1m9 8h1m4-10h1"/>'],
+        ["star",4,"Star bait","Two silverfin followed this little star to shore. Catch both with one cast!","Pier","pond",
+            '<path d="M30 4L38 21L56 23L42 36L45 54L30 45L14 54L18 36L4 23L22 21Z" fill="#ffe15c"/><path d="M24 27v3m12-3v3m-10 5q4 5 8 0" fill="none"/>'],
+        ["maps",10,"Treasure map","I marked a secret spot! Solve your next island Morse clue for 10 extra coins.","Explore","trek",
+            '<path d="M5 13L22 6L38 13L55 7V48L38 54L22 47L5 54Z" fill="#ffe8a9"/><path d="M13 39Q11 17 27 29T43 22" stroke-dasharray="3 5" fill="none"/><path d="M37 17l12 10m0-10L37 27" stroke="#da4339"/>']
+    ];
+    function presents(before) {
+        const s=state(), left=view.surprises, gained=before && prizes.filter(([k])=>s[k]>before[k]);
+        const card=([key,,title,,, ,icon])=>`<div class="prize"><svg viewBox="0 0 60 60" fill="none" stroke="#584035" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>${title} × ${s[key]-(before?.[key]||0)}</div>`;
+        if (before) {
+            const [,friend,title,line,destination,target]=gained[0];
+            const single=gained.length===1;
+            show(single?title+"!":"A bundle of surprises!",
+                '<div class="unwrapped">'+row(...gained.map(card))+'</div>'+
+                row(pet(friend),'<p class="giftNote">'+(single?line:"Your next seeds, casts and Morse clues have a little extra magic!")+" — "+friends[friend]+"</p>")+
+                row(single?button(destination,target):button("Back to island","back"),left?button("Unwrap next · "+left,"unwrap",0,"accent"):"",button("My gifts","presents")));
+            return;
+        }
+        const box=left?button(parcelArt+"Tap to unwrap","unwrap",0,"parcel"):"";
+        show(left?quantity(left,"surprise")+" waiting":"Island gifts",
+            box+'<p>Earn a surprise for each 5-try day, 3 new stamps, comeback or Daily supply drop.</p>'+
+            row(...prizes.map(card))+
+            row(button(hasMail()?"Collect practice mail":"Mail","inbox"),left>1?button("Open all "+left,"unwrap",1):button("Daily supplies","supplies")));
+        note("Your special items are used first, automatically.");
+    }
     const hasMail = ()=>view.rewards && (view.rewards.gift.coins || view.rewards.gift.trips);
     const quantity = (n,item)=>n && n+" "+item+(n===1?"":"s");
     const parcelText = g => [quantity(g.coins,"coin"),quantity(g.trips,"trip"),quantity(g.days,"seed"),g.days&&g.days+" bait"].filter(Boolean).join(" · ");
@@ -109,6 +145,7 @@
         el("supply").textContent = s.bonus===view.day ? "Supplies collected" : view.completed ? "Claim supplies!" : "Daily supplies";
         el("mail").textContent=hasMail()?"Mail!":"Mail";
         el("mail").classList.toggle("ready",!!hasMail());
+        el("gifts").innerHTML=parcelArt+(view.surprises?"×"+view.surprises:"Gifts");
         care(true);
     }
     function care(redraw=false) {
@@ -121,11 +158,11 @@
             }
         });
         if (redraw) el("sprouts").innerHTML = s.garden.map((stage,i)=>
-            `<g transform="translate(${505+i*24} 251) scale(.22)">${IslandScenes.plant(stage)}</g>`).join("");
+            `<g transform="translate(${505+i*24} 251) scale(.22)">${IslandScenes.plant(stage,s.gold_beds?.[i])}</g>`).join("");
         const thirsty=s.garden.filter(n=>n===2||n===5).length, ripe=s.garden.filter(n=>n===3).length;
         const next=Math.min(...s.due.filter(t=>t>now));
         const tasks=[];
-        if (ripe) tasks.push("Pick "+ripe*2+" berries");
+        if (ripe) tasks.push("Pick "+s.garden.reduce((n,stage,i)=>n+(stage===3?(s.gold_beds?.[i]?4:2):0),0)+" berries");
         if (thirsty) tasks.push("Water "+thirsty+(thirsty===1?" bed":" beds"));
         if (next<Infinity) tasks.push("Check in "+IslandScenes.clock(next-now));
         const hint=el("hint"), garden=el("garden"), snack=s.buddy>=0 && s.snack_at<=now && s.berries>0;
@@ -164,13 +201,14 @@
         const s = state();
         if (name==="story") return journal();
         if (name==="mail") return mailbox();
+        if (name==="gifts") return presents();
         if (name==="meadow") return explore(0);
         if (name==="supply") {
             show("Daily supplies", s.bonus===view.day ? "All collected! Come back tomorrow." :
                 "<p>Finish your Daily Mission for 100 coins and 6 more trips. Unused trips stay yours.</p>" +
                 (view.completed ? button("Collect supplies","claim") : '<a href="/touch/daily">Go to Daily</a>'));
         } else if (name==="garden" || name==="pond") {
-            const stock = name==="garden" ? s.berries+" berries" : s.bait+" bait · "+s.fish+" fish";
+            const stock = name==="garden" ? s.berries+" berries" : (s.star?s.star+" star bait":s.bait+" bait")+" · "+s.fish+" fish";
             const footer = row(stock,button("Market","market"),name==="pond"?
                 '<button id="pierCare" data-panel="garden">Garden</button>':s.coins+" coins");
             scene = IslandScenes[name](s,show,footer,note,action);
@@ -228,6 +266,7 @@
                 row(button("Listen","listen",i),`<span class="signal">${marks(view.codes[target])}</span>`)+
                 '<div class="row pad" data-lock="'+i+'">'+buttons.join("")+"</div>"+
                 row(button("Hint","hint",i),view.unlimited ? "Unlimited trips" : "Only a correct answer uses a trip."));
+            if (s.maps) note("Treasure map ready · 10 extra coins for solving this clue!");
             return;
         }
         const task = rescue ? "Call "+friends[3*i+n/2]+" home" : n<6 ? "Open the treasure chest" : "Find a hidden cache";
@@ -235,6 +274,7 @@
             row(button("Listen","listen",i),`<span class="signal">${marks(view.codes[target])}</span>`)+
             '<div id="signal">_</div><div class="row pad">'+button("•","dot")+button("━","dash")+button("↶","erase")+"</div>"+
             row(button("Use telegraph key","physical",i),button(view.unlimited?"Send":"Send · 1 trip","explore",i,"accent")));
+        if (s.maps) note("Treasure map ready · 10 extra coins for solving this clue!");
     }
 
     function listen(i, code=view.codes[view.clues[i]]) {
@@ -269,6 +309,8 @@
         if (name==="story") return journal();
         if (name==="rules") return rules();
         if (name==="inbox") return mailbox();
+        if (name==="presents") return presents();
+        if (name==="trek") return explore(0);
         if (name==="supplies") return screen("supply");
         if (name==="nextQuest") {
             const q=quest();
@@ -317,16 +359,22 @@
             const previous = state().finds[i];
             const before=view.lights;
             const rewards=view.rewards;
+            const oldState=state();
             view = await post("/touch/island",{action:name==="check"?"explore":name,choice:i,
                 answer:name==="check"?"key":name==="beacon"?[...sent,typed].join(" "):typed,student:view.student,revision:state().revision,day:view.day});
             view.rewards ??= rewards;
             draw();
+            if (name==="unwrap") return presents(oldState);
+            if (name==="claim") {
+                show("Daily delivery",'<p>'+view.message+'</p>'+button(parcelArt+"Tap to unwrap","unwrap",0,"parcel"));
+                return;
+            }
             if (name==="mail") {
                 const days=state().mail.days.length, old=days-rewards.gift.days;
                 show("Special delivery!",pet(0)+'<strong>'+parcelText(rewards.gift)+'</strong>'+
                     (old<3 && days>=3?"<p>Your friends have a new red scarf!</p>":"")+
                     (old<7 && days>=7?"<p>A gold fishing rod is waiting at the pier!</p>":"")+
-                    row(button("Back to island","back"),button("My stamps","inbox")));
+                    row(button("Back to island","back"),view.surprises?button("Gifts · "+view.surprises,"presents",0,"accent"):"",button("My stamps","inbox")));
                 return note(view.message);
             }
             if (name==="beacon") return journal(view.message);

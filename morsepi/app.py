@@ -4742,7 +4742,9 @@ def touch_island():
                               unlimited=unlimited, earned=earned)
         except ValueError as error:
             return jsonify(message=str(error)), 400
-    view = dict(state=state, student=student, unlimited=unlimited, day=daily["date"], completed=daily["completed"],
+    public_state = {key: value for key, value in state.items() if key != "bag"}
+    view = dict(state=public_state, student=student, unlimited=unlimited, day=daily["date"], completed=daily["completed"],
+                surprises=island_rewards.surprises(state),
                 lights=island.lights(state), beacon_code=[island.MORSE_CODE[c] for c in island.BEACON_WORD],
                 clues=[island.clue(state, i, letters) for i in range(4)],
                 codes={letter: island.MORSE_CODE[letter] for letter in letters}, message=note)

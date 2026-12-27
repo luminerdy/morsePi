@@ -30,6 +30,24 @@ The mailbox uses saved practice totals as a fallback for older profiles.
 Only dated records can earn practice days or comeback bonuses. Each parcel is
 credited once, even if you spend the coins or revisit the island.
 
+## Surprise gifts
+
+Collect practice mail for one surprise per day with five or more tries,
+one per three alphabet stamps and one per comeback. Previously collected
+mail counts too. Each Daily supply drop also includes a present. Saves from
+before this update only remember the most recent Daily supply drop.
+
+Tap the wrapped present at the bottom left of the map. Unwrap one at a time
+or open the whole stack. Every set of three contains one of each in a shuffled
+order. Each prize works automatically.
+
+- **Golden seed** grows four berries. Look for a star on that garden bed.
+- **Star bait** catches two silverfin. A missed cast keeps the bait.
+- **Treasure map** adds ten coins to the next successful Morse expedition.
+
+Seed and bait totals include the special supplies. Unopened presents and unused
+items stay on this student's island.
+
 ## Island activities
 
 - **Rescue a friend.** Copy the signal with the dot and dash buttons, then tap
