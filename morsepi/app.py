@@ -4709,6 +4709,7 @@ def touch_menu():
 @app.route("/touch/island", methods=["GET", "POST"])
 def touch_island():
     student = g.current_student["id"]
+    unlimited = student == "pappy" and current_station_id() == "pappy-test-station"
     path = student_data_path(student, "island.json")
     state = island.load(path)
     daily = daily_mission_summary()
@@ -4726,10 +4727,11 @@ def touch_island():
             answer = "".join(get_current_key_morse().split())
             clear_key_state()
         try:
-            note = island.act(path, state, data.get("action"), data["choice"], letters, daily, answer)
+            note = island.act(path, state, data.get("action"), data["choice"], letters, daily, answer,
+                              unlimited=unlimited)
         except ValueError as error:
             return jsonify(message=str(error)), 400
-    view = dict(state=state, student=student, day=daily["date"], completed=daily["completed"],
+    view = dict(state=state, student=student, unlimited=unlimited, day=daily["date"], completed=daily["completed"],
                 clues=[island.clue(state, i, letters) for i in range(4)],
                 codes={letter: island.MORSE_CODE[letter] for letter in letters}, message=note)
     if request.method == "POST":

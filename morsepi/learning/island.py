@@ -34,7 +34,7 @@ def clue(state, place, letters):
     return letters[index % len(letters)]
 
 
-def act(path, state, action, choice, letters, daily, answer):
+def act(path, state, action, choice, letters, daily, answer, *, unlimited=False):
     def pay(amount):
         if state["coins"] < amount:
             raise ValueError(f"You need {amount - state['coins']} more coins.")
@@ -76,13 +76,14 @@ def act(path, state, action, choice, letters, daily, answer):
         state["open"] += 1
         note = f"Welcome to {PLACES[choice]}!"
     elif action == "explore" and choice in range(state["open"]):
-        if not state["energy"]:
+        if not unlimited and not state["energy"]:
             raise ValueError("Finish Daily to earn more expeditions.")
         if answer != MORSE_CODE[clue(state, choice, letters)]:
             raise ValueError("Try that signal again. You still have your expedition!")
         n = state["finds"][choice]
         state["finds"][choice] += 1
-        state["energy"] -= 1
+        if not unlimited:
+            state["energy"] -= 1
         state["coins"] += 10
         item = choice*3 + n//2
         if n >= 6:

@@ -27,7 +27,7 @@
     function draw() {
         const s = state();
         el("coins").textContent = s.coins+" coins";
-        el("energy").textContent = s.energy+" trips";
+        el("energy").textContent = view.unlimited ? "Unlimited trips" : s.energy+" trips";
         el("roof").setAttribute("fill",colors[s.roof]);
         el("companion").innerHTML = s.buddy < 0 ? "" : art(s.buddy);
         el("sprouts").innerHTML = Array.from({length:6},(_,i) =>
@@ -40,7 +40,7 @@
             spot.classList.toggle("locked", i>=s.open);
         });
         el("supply").textContent = s.bonus===view.day ? "Supplies collected" : view.completed ? "Claim supplies!" : "Daily supplies";
-        el("hint").textContent = !s.energy ? "Visit Daily for more trips." :
+        el("hint").textContent = !view.unlimited && !s.energy ? "Visit Daily for more trips." :
             !s.finds[0] ? "Tap Daisy Meadow to rescue Pip!" : "Tap a place to explore.";
     }
     function show(title, html) {
@@ -88,7 +88,7 @@
                 "Use your coins to build a trail."+button("Build trail · "+costs[i]+" coins","unlock",i));
             return;
         }
-        if (!s.energy) { screen("supply"); return; }
+        if (!view.unlimited && !s.energy) { screen("supply"); return; }
         typed = "";
         const rescue = n<6 && n%2===0;
         if (n%2===1) {
@@ -101,14 +101,14 @@
                 "<p>Which letter opens the lock?</p>"+
                 row(button("Listen","listen",i),`<span class="signal">${marks(view.codes[target])}</span>`)+
                 '<div class="row pad" data-lock="'+i+'">'+buttons.join("")+"</div>"+
-                row(button("Hint","hint",i),"Only a correct answer uses a trip."));
+                row(button("Hint","hint",i),view.unlimited ? "Unlimited trips" : "Only a correct answer uses a trip."));
             return;
         }
         const task = rescue ? "Call "+friends[3*i+n/2]+" home" : n<6 ? "Open the treasure chest" : "Find a hidden cache";
         show(places[i]+" · "+Math.min(6,n)+"/6",`<p>${task}! Send <b>${target}</b> using dots and dashes.</p>`+
             row(button("Listen","listen",i),`<span class="signal">${marks(view.codes[target])}</span>`)+
             '<div id="signal">_</div><div class="row pad">'+button("•","dot")+button("━","dash")+button("↶","erase")+"</div>"+
-            row(button("Use telegraph key","physical",i),button("Send · 1 trip","explore",i,"accent")));
+            row(button("Use telegraph key","physical",i),button(view.unlimited?"Send":"Send · 1 trip","explore",i,"accent")));
     }
 
     function listen(i) {
@@ -175,7 +175,7 @@
                 const target = view.clues[i];
                 show("Send "+target,"Tap the brass key, then choose Check."+
                     `<div class="signal">${marks(view.codes[target])}</div>`+
-                    row(button("Listen","listen",i),button("Clear","physical",i),button("Check · 1 trip","check",i,"accent")));
+                    row(button("Listen","listen",i),button("Clear","physical",i),button(view.unlimited?"Check":"Check · 1 trip","check",i,"accent")));
                 return;
             }
             const previous = state().finds[i];

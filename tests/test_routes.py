@@ -44,6 +44,25 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_unlimited_trips_only_for_test_station_owner(self):
+        for student, station, unlimited in (("pappy", "other", False), ("astrid", "pappy-test-station", False),
+                                             ("pappy", "pappy-test-station", True)):
+            with self.subTest(student=student, station=station), patch.object(app_module, "current_station_id", return_value=station):
+                self.client.set_cookie("morse_student_id", student)
+                path = self.student_file(student, "island.json")
+                state = app_module.island.load(path)
+                state["energy"] = 0
+                app_module.atomic_write_json(path, state)
+                payload = dict(student=student, day=app_module.today_key(), revision=0, choice=0,
+                               action="explore", answer=".", unlimited=True)
+                response = self.client.post("/touch/island", json=payload)
+                self.assertEqual(response.status_code, 200 if unlimited else 400)
+                saved = app_module.island.load(path)
+                self.assertEqual(saved["energy"], 0)
+                self.assertEqual(saved["finds"][0], int(unlimited))
+                if unlimited:
+                    self.assertTrue(response.get_json()["unlimited"])
+
     def test_island_rescue_and_daily_claim(self):
         page = self.client.get("/touch/island")
         self.assertIn("Daisy Meadow", page.text)

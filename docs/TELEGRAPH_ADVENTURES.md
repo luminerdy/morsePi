@@ -3,6 +3,8 @@
 Choose your name, then tap **Island** on Daily or Menu. Start at **Daisy Meadow**.
 Each student starts with three trips. A correct answer spends one trip and earns
 10 coins. Mistakes are free. Tap **Listen** to hear a signal at station speed.
+Pappy has unlimited trips on the test station. Normal clues and trail unlocks
+still apply, and exploring leaves the saved trip balance intact.
 
 - **Rescue a friend.** Copy the signal with the dot and dash buttons, then tap
   Send. For the physical key, tap Use telegraph key first, key the letter, then
