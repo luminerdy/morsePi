@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 
-function scene(name) {
+function scene(name, garden=[0,1,3]) {
     let timer;
     const calls = [];
     const svg = {
@@ -14,7 +14,7 @@ function scene(name) {
         document:{getElementById:()=>svg}, Math:Object.assign(Object.create(Math),{random:()=>0}),
         setTimeout(fn){timer=fn; return 1;}, clearTimeout(){timer=null;}
     });
-    const close = scenes[name]({garden:[0,1,3],seeds:3,bait:4},()=>{},"",()=>{},(...args)=>calls.push(args));
+    const {close,refresh} = scenes[name]({garden,seeds:3,bait:4},()=>{},"",()=>{},(...args)=>calls.push(args));
     const touch = (x,y)=>({pointerId:1,clientX:20+x/2,clientY:10+y/2});
     function drag(x,y,u,v,cancel=false) {
         svg.onpointerdown(touch(x,y));
@@ -22,8 +22,22 @@ function scene(name) {
         if (cancel) svg.onpointercancel(touch(u,v));
         else svg.onpointerup(touch(u,v));
     }
-    return {calls,drag,close,tick:()=>timer(),pending:()=>!!timer};
+    return {calls,drag,close,refresh,tick:()=>timer(),pending:()=>!!timer};
 }
+
+test("a flower can be watered as soon as it opens in the current scene",()=>{
+    const garden=[4,6,0];
+    const {calls,drag,refresh}=scene("garden",garden);
+    drag(375,195,108,97);
+    drag(300,97,525,195);
+    assert.deepEqual(calls,[]);
+    garden[0]=5;
+    garden[1]=3;
+    refresh(1000);
+    drag(375,195,108,97);
+    drag(300,97,525,195);
+    assert.deepEqual(calls,[["water",0],["pick",1]]);
+});
 
 test("scaled garden drags select the right bed and harvest only into the basket",()=>{
     const {calls,drag}=scene("garden");

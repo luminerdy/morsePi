@@ -37,20 +37,52 @@ const IslandScenes = (() => {
     ];
     const berries = '<g fill="#f44865" stroke="#91264a" stroke-width="2"><circle cx="-12" r="10"/><circle cx="12" cy="-5" r="11"/><circle cy="10" r="10"/></g>';
     const bedAt = (x,y) => y>=45 && y<=158 && x>=12 && x<588 ? Math.floor((x-12)/192) : -1;
+    const clock = seconds => Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+    const drop = '<path d="M0-16Q-22 10 0 12Q22 10 0-16Z" fill="#48bfff" stroke="white" stroke-width="3"/><path d="M-5 1v3" stroke="white" stroke-width="3" stroke-linecap="round"/>';
+    const flower = '<g fill="#fff7ce" stroke="#b64c60" stroke-width="1.5"><path d="M0-8C12-23 20-3 10 0C24 11 3 20 0 9C-8 22-22 6-10 0C-20-10-5-20 0-8Z"/><circle r="5" fill="#ffb327"/></g>';
+    function plant(stage) {
+        if (stage<2) return "";
+        const crown = stage===3?berries:stage===5?flower:stage===6?
+            '<g fill="#ffc383" stroke="#983d38" stroke-width="2"><circle cx="-8" r="9"/><circle cx="9" cy="4" r="9"/></g>':"";
+        return `<ellipse cy="18" rx="50" ry="7" fill="#502b24" opacity=".4"/>
+          <g transform="translate(0 19) scale(${stage===2 ? 0.48 : stage===4 ? 0.78 : 1})">
+          <path d="M0 0V-42M0-4Q-46 3-50-23Q-11-32 0-4Q7-35 49-27Q44 0 0-4M0-19Q-30-24-30-49Q-1-47 0-19Q4-48 31-49Q24-21 0-19" fill="#87da41" stroke="#255a37" stroke-width="4"/>
+          <path d="M-38-18L0-4L36-20" fill="none" stroke="#d1f26a" stroke-width="3"/>
+          <g transform="translate(-23 -28)">${crown}</g><g transform="translate(22 -34) scale(.84)">${crown}</g></g>
+          ${stage===2||stage===5?'<g transform="translate(62 -20)"><g class="hover">'+drop+'</g></g>':""}`;
+    }
     function garden(s, show, footer, note, submit) {
-        const names = ["Rake","Seed","Water","Pick"];
+        const names = ["Rake","Sow seed","Water me","Pick berries","Bloom in","Water again","Pick in"];
         const beds = s.garden.map((stage,i)=>`<g transform="translate(${108+i*192} 97)">
+            <rect x="-92" y="-47" width="184" height="109" rx="22" fill="#edac62" stroke="#794833" stroke-width="3"/>
             <rect x="-88" y="-45" width="176" height="101" rx="19" fill="${stage?'#965238':'#b77f50'}" stroke="#714629" stroke-width="5"/>
             ${[-25,-4,17].map(y=>stage ? `<path d="M-69 ${y}h138" stroke="#693721" stroke-width="8" stroke-linecap="round"/>` :
                 `<path d="M-60 ${y}l-7-12 15 6 7-9 5 15m60 1-4-14 9 7 11-7-3 14" fill="#83bf49"/>`).join("")}
-            ${stage>=2?'<path d="M0 22V-22M0 6Q-54 9-43-24Q-13-27 0 6Q13-40 47-26Q49 6 0 6" fill="#7ed441" stroke="#255a37" stroke-width="5"/>':''}
-            ${stage===3?berries:""}${label(0,45,names[stage])}</g>`).join("");
+            <g id="crop${i}"></g><g id="caption${i}"></g></g>`).join("");
         const tools = ["Rake","Seeds × "+s.seeds,"Water","Basket"].map((name,i)=>`<g transform="translate(${75+150*i} 195)">
             <rect x="-69" y="-30" width="138" height="81" rx="14" fill="#ffedbb" stroke="#945727" stroke-width="3"/>
             ${icons[i]}${label(0,43,name)}</g>`).join("");
-        show("Berry garden",frame(`<rect y="54" width="600" height="196" fill="#9dd361"/>${beds}${tools}<g id="toolGhost"></g>`)+footer);
-        note("Drag the rake, seeds or water to a bed. Pick into the basket.");
+        show("Berry garden",frame(`<rect y="54" width="600" height="196" fill="#9dd361"/>
+          <path d="M0 40H600" stroke="#ab774c" stroke-width="9"/>
+          ${Array.from({length:21},(_,i)=>`<path transform="translate(${i*30} 0)" d="M-8 56V30L0 22L8 30V56" fill="#ffefc9" stroke="#b88252" stroke-width="2"/>`).join("")}
+          ${beds}${tools}<g id="toolGhost"></g>`)+footer);
+        note("Follow each bed’s label. Drag tools to soil and berries to basket.");
         const svg=document.getElementById("scene"), ghost=svg.querySelector("#toolGhost");
+        const shown=[];
+        function refresh(now) {
+            let changed=false;
+            s.garden.forEach((stage,i)=>{
+                if (shown[i]!==stage) {
+                    if (shown[i]!==undefined) changed=true;
+                    svg.querySelector("#crop"+i).innerHTML=plant(stage);
+                    shown[i]=stage;
+                } else if (stage!==4 && stage!==6) return;
+                const left=Math.max(0,(s.due?.[i]||0)-now);
+                svg.querySelector("#caption"+i).innerHTML=label(0,45,names[stage]+(left?" "+clock(left):""));
+            });
+            if (changed) note(s.garden.includes(3)?"Berries are ripe! Drag them into the basket.":"Flowers are open! Drag the watering can to them.");
+        }
+        refresh(Math.floor(Date.now()/1000));
         let source, tool;
         drag(svg,(x,y)=>{
             source=bedAt(x,y);
@@ -68,17 +100,28 @@ const IslandScenes = (() => {
             }
             const bed=bedAt(x,y);
             if (bed<0) return note("Drop your tool on a garden bed.");
-            if (s.garden[bed]!==tool) return note(["Rake this bed first.","Drag a seed here.","Water this sprout.","Drag the berries into the basket."][s.garden[bed]]);
+            const stage=s.garden[bed];
+            if ((stage===5?2:stage)!==tool) return note(["Rake this bed first.","Drag a seed here.","Water this sprout.","Drag the berries into the basket.","Wait for flowers to open.","Water the flowers again.","Wait for bright red berries."][stage]);
             submit(["rake","plant","water"][tool],bed);
         });
+        return {refresh};
     }
     function pond(s, show, footer, note, submit) {
         show("Silverfin pier", frame(`
+            <defs><linearGradient id="depth" x2="0" y2="1"><stop stop-color="#35bfc1"/><stop offset="1" stop-color="#14608a"/></linearGradient></defs>
+            <g transform="translate(438 69)" stroke="#704539" stroke-width="2">
+              <path d="M-57 0Q-27-20 0-11Q30-21 53 0Z" fill="#967968"/>
+              <path d="M-16-6L-9-45H9L16-6Z" fill="#fff3cb"/><path d="M-12-33H12L14-21H-14Z" fill="#ee6753"/>
+              <path d="M-10-45V-56H10V-45Z" fill="#ffde55"/><path d="M-15-56L0-66L15-56Z" fill="#d9554a"/></g>
+            <path d="M200 22q7-3 12 6q4-9 12-7M240 37q7-4 12 5q6-9 12-7" fill="none" stroke="#35546a" stroke-width="3"/>
             <rect y="69" width="600" height="181" fill="#36a5bd"/>
-            <path d="M0 88Q100 68 230 89T600 85V250H0Z" fill="#2187a4"/>
+            <path d="M0 88Q100 68 230 89T600 85V250H0Z" fill="url(#depth)"/>
             ${Array.from({length:18},(_,i)=>`<path d="M${i*137%570} ${80+(i*61)%160}q8 4 16 0t16 0" fill="none" stroke="#86d7dc" stroke-width="3"/>`).join("")}
             <g fill="#175d78" opacity=".7" class="shoal">
-            ${[0,1,2].map(i=>`<path transform="translate(${240+i*110} ${110+i%2*85})" d="M-27 0Q-8-17 14-4L28-10V10L14 4Q-8 17-27 0"/>`).join("")}</g>
+            ${[0,1,2].map(i=>`<g transform="translate(${254+i*110} ${120+i%2*71})">
+              <path d="M-29 0Q-17-15-3-11L7-19L9-9L14-4L28-10V10L14 4Q-8 21-29 0" fill="#74dfcf" stroke="#145370" stroke-width="3"/>
+              <circle cx="-16" cy="-2" r="3"/><path d="M-6-8q5 7 0 16M3-7q5 6 0 13" fill="none" stroke="#fff0a5" stroke-width="3"/>
+              <circle cx="-35" cy="-9" r="3" fill="#e6ffff"/></g>`).join("")}</g>
             <g stroke="#653a24" stroke-width="4">
             <path d="M0 169H148V250H0" fill="#d99856"/><path d="M0 195H148M0 222H148"/>
             <path d="M39 198Q78 58 162 82" fill="none" stroke-width="7"/>
@@ -140,7 +183,7 @@ const IslandScenes = (() => {
                 later(()=>nibble(1+Math.floor(Math.random()*3)),850+Math.random()*850);
             } else reset("Cast inside the dashed water.");
         });
-        return ()=>clearTimeout(timer);
+        return {close:()=>clearTimeout(timer)};
     }
-    return {garden,pond};
+    return {garden,pond,plant,clock};
 })();

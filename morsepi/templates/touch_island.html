@@ -6,7 +6,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Pappy’s Telegraph Adventures</title>
 <link rel="stylesheet" href="/static/touch.css?v=20261219-messages-2">
-<link rel="stylesheet" href="/static/island.css?v=2">
+<link rel="stylesheet" href="/static/island.css?v=4">
 </head>
 <body class="touch-ui">
 <main id="island" data-view='{{ view|tojson }}' data-catalog='{{ [friends,relics,places,costs,roofs]|tojson }}'
@@ -16,6 +16,8 @@
 <section id="map">
 <svg viewBox="0 0 800 344" aria-hidden="true">
 <defs>
+<linearGradient id="lawn" x2="0" y2="1"><stop stop-color="#82c764"/><stop offset=".65" stop-color="#bee578"/><stop offset="1" stop-color="#94d260"/></linearGradient>
+<g id="daisy"><path d="M0 0q-6-8 0-13" stroke="#388847" stroke-width="3" fill="none"/><path d="M0-18c5-8 10 0 6 3q10 5 0 7q-5 9-9 0q-11-2-3-8q-2-8 6-2" fill="#fff9df"/><circle cy="-13" r="3" fill="#ff9c27"/></g>
 <pattern id="sea" width="96" height="52" patternUnits="userSpaceOnUse">
 <rect width="96" height="52" fill="#43b7cb"/><path d="M5 14q7 5 14 0t14 0M58 38q6 4 12 0t12 0" fill="none" stroke="#87dce0" stroke-width="3"/></pattern>
 <g id="tree"><path d="M0 0v-29" stroke="#835738" stroke-width="9"/><path d="M-19-14Q-28-24-16-33Q-18-53 0-57Q17-56 17-34Q29-27 19-14Z" fill="#208663" stroke="#175b50" stroke-width="3"/><path d="M-14-31Q-13-51 0-52Q12-50 11-40L2-41L-3-34Z" fill="#8acb54"/></g>
@@ -25,11 +27,21 @@
 <rect width="800" height="344" fill="url(#sea)"/>
 <path d="M57 168Q-12 70 154 59Q247 64 302 29Q406-9 511 58Q681 7 748 94Q817 167 712 215Q682 326 515 309Q415 359 284 302Q175 342 97 287Q30 251 57 168Z" fill="#95e2dc" stroke="#95e2dc" stroke-width="23"/>
 <path d="M57 168Q-12 70 154 59Q247 64 302 29Q406-9 511 58Q681 7 748 94Q817 167 712 215Q682 326 515 309Q415 359 284 302Q175 342 97 287Q30 251 57 168Z" fill="#ffdc8e" stroke="#fff1bd" stroke-width="6"/>
-<path d="M72 151Q36 76 171 73L327 37Q414 7 514 70Q701 10 734 109Q783 161 659 206Q640 290 490 284Q409 326 267 277Q109 324 80 240Z" fill="#acd964" stroke="#85bd56" stroke-width="7"/>
+<path d="M72 151Q36 76 171 73L327 37Q414 7 514 70Q701 10 734 109Q783 161 659 206Q640 290 490 284Q409 326 267 277Q109 324 80 240Z" fill="url(#lawn)" stroke="#85bd56" stroke-width="7"/>
+<g transform="translate(231 40)"><g class="hover" stroke="#754837" stroke-width="2" stroke-linejoin="round">
+<path d="M-25 0H24L14 10H-13Z" fill="#ff8658"/><path d="M0-4V-34L-21-4Z" fill="#fff8db"/><path d="M5-25V-5H20Z" fill="#ffd243"/></g></g>
+<path d="M53 186q16 6 32 0M16 205q16 6 32 0M706 332q18 6 36 0M717 22q17 5 37 0" stroke="#dcffed" stroke-width="3" fill="none"/>
 <path d="M122 140Q300 95 388 171T663 144M386 171L191 250M386 171L520 265" stroke="#f7d688" stroke-width="21" fill="none" stroke-linecap="round"/>
 {% for x,y in [(91,129),(127,107),(163,117),(191,130),(108,144),(155,145),(281,91),(479,144),(556,115),(603,106),(279,270),(322,279),(603,241),(235,154)] %}<use href="#tree" x="{{x}}" y="{{y}}"/>{% endfor %}
 {% for x,y in [(163,238),(188,228),(211,236),(126,217),(176,247),(219,214),(244,245),(456,85),(491,222),(310,158),(536,155),(589,198),(103,253)] %}<use href="#flower" x="{{x}}" y="{{y}}"/>{% endfor %}
 <use href="#peak" x="670" y="133"/><use href="#peak" transform="translate(609 134) scale(.64)"/>
+{% for x,y in [(134,234),(152,213),(190,198),(207,229),(94,249),(261,217),(346,270),(461,254),(588,274),(574,202),(302,120)] %}<use href="#daisy" x="{{x}}" y="{{y}}"/>{% endfor %}
+<g stroke="#804931" stroke-width="3" stroke-linejoin="round">
+<path d="M289 168v-39h30v39" fill="#d29258"/><path d="M284 146v-18q20-24 40 0v18Z" fill="#ee6252"/>
+<path d="M292 134h23" stroke="#66372d"/><path d="M320 135v-25h13v10h-12" fill="#ffdb49"/>
+<path d="M432 83V45l31 9-31 10" fill="#ff7763"/>
+<path d="M488 217h81v60h-81Z" fill="#ffd387"/></g>
+<g fill="#fffbec" opacity=".84" class="smoke"><circle cx="407" cy="63" r="7"/><circle cx="396" cy="49" r="10"/><circle cx="405" cy="31" r="12"/></g>
 <g stroke="#624331" stroke-width="4" stroke-linejoin="round">
 <path fill="#ffedc2" d="M338 113h91v74h-91z"/><path fill="#ab5a38" d="M399 76h17v36h-17z"/>
 <path id="roof" fill="#488ae0" d="M322 125l61-58 62 58h-22l-40-34-40 34z"/>
@@ -45,15 +57,15 @@
 {% for i,x,y in [(0,177,265),(1,693,302),(2,136,149),(3,666,143)] %}
 <button class="spot" id="place{{i}}" data-place="{{i}}" style="left:{{x}}px;top:{{y}}px"></button>
 {% endfor %}
-<button class="spot" data-panel="home" style="left:378px;top:202px">Cabin</button>
-<button class="spot" data-panel="garden" style="left:517px;top:295px">Garden</button>
+<button id="cabin" class="spot" data-panel="home" style="left:378px;top:202px">Cabin</button>
+<button id="garden" class="spot" data-panel="garden" style="left:529px;top:295px">Garden</button>
 <button class="spot" data-panel="pond" style="left:704px;top:206px">Pier</button>
 <button id="supply" data-panel="supply"></button>
 </section>
-<footer><button data-panel="book">Field book</button><button data-panel="market">Market & bakery</button><span id="hint"></span></footer>
+<footer><button data-panel="book">Field book</button><button data-panel="market">Market & bakery</button><button id="hint" data-panel="garden"></button></footer>
 <dialog id="panel"><div id="content"></div><button id="close" aria-label="Back to island">×</button></dialog>
 </main>
 <script src="/static/app.js?v=20261219-messages-2"></script>
-<script src="/static/island-scenes.js?v=1"></script>
-<script src="/static/island.js?v=3"></script>
+<script src="/static/island-scenes.js?v=3"></script>
+<script src="/static/island.js?v=5"></script>
 </body></html>

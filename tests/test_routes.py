@@ -118,14 +118,52 @@ class RouteRenderTests(unittest.TestCase):
         self.assertEqual(act("forage",400)["bait"],1)
         self.assertEqual(act("fish")["bait"],0)
 
-    def test_island_harvest_trade_and_decorate(self):
-        for revision, action in enumerate(["rake", "plant", "water", "pick", "bake", "fish", "sell", "fish", "sell", "fish", "sell", "fish", "sell", "roof"]):
+    @patch.object(app_module.island, "time")
+    def test_island_harvest_trade_and_decorate(self, clock):
+        for revision, action in enumerate(["rake", "plant", "water", "water", "pick", "bake", "fish", "sell", "fish", "sell", "fish", "sell", "fish", "sell", "roof"]):
+            clock.return_value = 1000 + (0 if revision < 3 else 60 if revision == 3 else 180)
             response = self.client.post("/touch/island", json=dict(action=action, choice=1, student="pappy",
                                          day=app_module.today_key(), revision=revision))
             self.assertEqual(response.status_code, 200, response.text)
         saved = json.loads(self.student_file("pappy", "island.json").read_text())
         self.assertEqual((saved["coins"], saved["roof"], saved["berries"], saved["fish"]), (2, 1, 0, 0))
         self.assertEqual(saved["energy"], 3)
+
+    @patch.object(app_module.island, "time", return_value=1000)
+    def test_island_care(self, clock):
+        island = app_module.island
+        path = self.student_file("pappy", "island.json")
+        state = island.load(path)
+        state.update(garden=[2, 2, 3], buddy=0)
+        def act(action, bed=0):
+            island.act(path, state, action, bed, [], {}, "")
+        act("water")
+        clock.return_value = 1059
+        act("water", 1)
+        with self.assertRaises(ValueError):
+            act("water")
+        clock.return_value = 1060
+        state = island.load(path)
+        self.assertEqual(state["garden"], [5, 4, 3])
+        act("water")
+        clock.return_value = 1179
+        with self.assertRaises(ValueError):
+            act("pick")
+        clock.return_value = 1180
+        state = island.load(path)
+        self.assertEqual(state["garden"], [3, 5, 3])
+        clock.return_value += 86400
+        state = island.load(path)
+        self.assertEqual(state["garden"], [3, 5, 3])
+        act("pick")
+        act("snack")
+        state = island.load(path)
+        self.assertEqual((state["berries"], state["hearts"], state["coins"]), (1, 1, 5))
+        with self.assertRaises(ValueError):
+            act("snack")
+        clock.return_value += 600
+        act("snack")
+        self.assertEqual(state["hearts"], 2)
 
     def test_browser_repair_requires_admin_and_uses_fixed_service(self):
         with patch.object(app_module, "legacy_or_session_admin_authorized", return_value=False), patch.object(app_module, "run_system_command") as run:

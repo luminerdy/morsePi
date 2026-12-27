@@ -6,7 +6,7 @@
     const colors = ["#478de0","#dd5863","#42b396","#ffb33e"];
     const fur = ["#ffae67","#98d867","#f3cb55","#baa1ec","#69cfd6","#ff91b2",
                  "#98c281","#c98855","#abd27e","#ff7751","#879bea","#dc8ade"];
-    let view = JSON.parse(root.dataset.view), busy = false, stopScene, audio, typed = "";
+    let view = JSON.parse(root.dataset.view), busy = false, scene, audio, typed = "";
     const marks = code => code.replaceAll(".", "•").replaceAll("-", "━");
     const button = (label, action, choice=0, cls="") =>
         `<button class="${cls}" data-action="${action}" data-choice="${choice}">${label}</button>`;
@@ -23,6 +23,11 @@
           <path d="M-16 4h4M12 4h4" stroke="#e06d60" stroke-linecap="round"/></g>`;
     };
     const pet = i => `<svg class="pet" viewBox="-32 -36 64 58">${art(i)}</svg>`;
+    const gem = i => `<svg class="gem" viewBox="0 0 52 42">
+        <path d="M3 14L13 3H39L49 14L26 39Z" fill="${fur[i%12]}" stroke="#683c36" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M4 14H48L26 38Z" fill="#562f54" opacity=".25"/>
+        <path d="M26 36L17 14L26 4L35 14Z" fill="#fff9dc" opacity=".56"/>
+        <path d="M10 11L15 6H21" stroke="white" stroke-width="3" fill="none"/></svg>`;
     const state = () => view.state;
     function draw() {
         const s = state();
@@ -30,54 +35,103 @@
         el("energy").textContent = view.unlimited ? "Unlimited trips" : s.energy+" trips";
         el("roof").setAttribute("fill",colors[s.roof]);
         el("companion").innerHTML = s.buddy < 0 ? "" : art(s.buddy);
-        el("sprouts").innerHTML = Array.from({length:6},(_,i) =>
-            `<g transform="translate(${505+i%3*24} ${244+Math.floor(i/3)*22})">
-            ${s.garden[i%3]>=2 ? '<path d="M0 0Q-18-13 0-8Q17-16 0 0" fill="#90df67" stroke="#24614b"/>' : ''}
-            <circle r="${s.garden[i%3]===3?6:3}" fill="${s.garden[i%3]===3?'#ff5262':'#ffda88'}"/></g>`).join("");
         places.forEach((name,i) => {
             const spot = el("place"+i);
             spot.textContent = name + (i>=s.open ? " +" : "");
             spot.classList.toggle("locked", i>=s.open);
         });
         el("supply").textContent = s.bonus===view.day ? "Supplies collected" : view.completed ? "Claim supplies!" : "Daily supplies";
-        el("hint").textContent = !view.unlimited && !s.energy ? "Visit Daily for more trips." :
-            !s.finds[0] ? "Tap Daisy Meadow to rescue Pip!" : "Tap a place to explore.";
+        care(true);
+    }
+    function care(redraw=false) {
+        const s=state(), now=Math.floor(Date.now()/1000);
+        s.garden.forEach((stage,i)=>{
+            if ((stage===4 || stage===6) && now>=s.due[i]) {
+                s.garden[i]=stage===4?5:3;
+                s.due[i]=0;
+                redraw=true;
+            }
+        });
+        if (redraw) el("sprouts").innerHTML = s.garden.map((stage,i)=>
+            `<g transform="translate(${505+i*24} 251) scale(.22)">${IslandScenes.plant(stage)}</g>`).join("");
+        const thirsty=s.garden.filter(n=>n===2||n===5).length, ripe=s.garden.filter(n=>n===3).length;
+        const next=Math.min(...s.due.filter(t=>t>now));
+        const tasks=[];
+        if (ripe) tasks.push("Pick "+ripe*2+" berries");
+        if (thirsty) tasks.push("Water "+thirsty+(thirsty===1?" bed":" beds"));
+        if (next<Infinity) tasks.push("Check in "+IslandScenes.clock(next-now));
+        const hint=el("hint"), garden=el("garden"), snack=s.buddy>=0 && s.snack_at<=now && s.berries>0;
+        if (redraw) {
+            garden.classList.toggle("ready",!!(ripe||thirsty));
+            garden.textContent=ripe?"Harvest!":thirsty?"Water!":"Garden";
+        }
+        const cabin=el("cabin"), title=snack?"Snack!":"Cabin";
+        if (cabin.textContent!==title) cabin.textContent=title;
+        const pier=el("pierCare");
+        if (pier && pier.textContent!==(tasks[0]||"Garden")) pier.textContent=tasks[0]||"Garden";
+        let destination="garden", text=tasks.join(" · ");
+        if (!ripe && !thirsty && snack) {
+            destination="home"; text="Share a berry with "+friends[s.buddy]+(text?" · "+text:"");
+        } else if (!text && s.garden.includes(1)) {
+            destination=s.seeds?"garden":"market"; text=s.seeds?"Sow a seed in the raked soil":"Visit the market for seeds";
+        } else if (!text && !s.finds[0] && (view.unlimited || s.energy)) {
+            destination="meadow"; text="Rescue Pip in Daisy Meadow";
+        } else if (!text && s.berries>=2) {
+            destination="market"; text="Bake a berry tart for 6 coins";
+        } else if (!text) text="Start a garden · Drag the rake to a bed";
+        if (hint.textContent!==text) hint.textContent=text;
+        hint.dataset.panel=destination;
+        scene?.refresh?.(now);
     }
     function show(title, html) {
-        stopScene?.();
-        stopScene = null;
+        scene?.close?.();
+        scene = null;
         content.innerHTML = `<h2>${title}</h2>${html}<p id="notice" role="status"></p>`;
         if (!panel.open) panel.showModal();
     }
-    function close() { stopScene?.(); panel.close(); }
+    function close() { scene?.close?.(); scene=null; panel.close(); }
     function note(text) { el("notice").textContent = text; }
     function screen(name) {
         const s = state();
+        if (name==="meadow") return explore(0);
         if (name==="supply") {
             show("Daily supplies", s.bonus===view.day ? "All collected! Come back tomorrow." :
                 "<p>Finish your Daily Mission for 100 coins and 6 more trips. Unused trips stay yours.</p>" +
                 (view.completed ? button("Collect supplies","claim") : '<a href="/touch/daily">Go to Daily</a>'));
         } else if (name==="garden" || name==="pond") {
             const stock = name==="garden" ? s.berries+" berries" : s.bait+" bait · "+s.fish+" fish";
-            const footer = row(stock,button("Market","market"),s.coins+" coins");
-            stopScene = IslandScenes[name](s,show,footer,note,action);
+            const footer = row(stock,button("Market","market"),name==="pond"?
+                '<button id="pierCare" data-panel="garden">Garden</button>':s.coins+" coins");
+            scene = IslandScenes[name](s,show,footer,note,action);
+            care();
         } else if (name==="market") {
-            show("Market & bakery · "+s.coins+" coins",`<p>${s.seeds} seeds · ${s.bait} bait · ${s.berries} berries · ${s.fish} fish</p>`+
+            show("Market & bakery · "+s.coins+" coins",`<div class="stall"></div><p class="inventory">${s.seeds} seeds · ${s.bait} bait · ${s.berries} berries · ${s.fish} fish</p>`+
                 row(button("Buy seed · 2 coins","buySeeds"),button("Buy bait · 1 coin","buyBait"))+
                 (!s.coins && !s.bait && !s.seeds ? button("Dig up a free worm","forage") : "")+
                 button("Bake & sell a tart · 2 berries for 6 coins","bake")+
                 button("Sell a fish · 4 coins","sell")+row(button("Garden","gardenPanel"),button("Fishing pier","pond")));
         } else if (name==="home") {
-            show("My cabin", (s.buddy<0 ? "Rescue a friend in Daisy Meadow!" : pet(s.buddy)+friends[s.buddy]+" lives here.")+
+            show("My cabin · "+s.hearts+" ♥", (s.buddy<0 ? button("Rescue Pip in Daisy Meadow","meadow") :
+                row(pet(s.buddy),friends[s.buddy],'<div id="snack"></div>'))+
                 "<p>Choose a roof. Keep every color you buy.</p>"+row(...roofs.map((r,i)=>
                     button(`<span class="swatch" style="background:${colors[i]}"></span>${r}<br>${s.roof===i?"Fitted":s.roofs.includes(i)?"Use":"20 coins"}`,"roof",i)))+
                 button("Choose a companion","book"));
+            if (s.buddy>=0) {
+                let previous;
+                scene={refresh(now) {
+                    const remaining=s.snack_at-now;
+                    const html=remaining>0?"Next snack in "+IslandScenes.clock(remaining):
+                        s.berries?button("Share 1 berry · +5 coins","snack",0,"accent"):button("Grow a berry to share","gardenPanel");
+                    if (html!==previous) el("snack").innerHTML=previous=html;
+                }};
+                scene.refresh(Math.floor(Date.now()/1000));
+            }
         } else if (name==="book" || name==="relics") {
             const pets = name==="book", list = pets ? friends : relics;
             const found = i => s.finds[Math.floor(i/3)] > 2*(i%3)+(pets?0:1);
             show((pets?"Friends":"Treasures")+" · "+list.filter((_,i)=>found(i)).length+"/12",
                 '<div class="album">'+list.map((item,i)=> !found(i) ? `<span>${places[Math.floor(i/3)]}<br>?</span>` :
-                    pets ? button(pet(i)+item,"buddy",i) : `<div>◆<br>${item}</div>`).join("")+"</div>"+
+                    pets ? button(pet(i)+item,"buddy",i) : `<div>${gem(i)}${item}</div>`).join("")+"</div>"+
                 row(pets?"Tap a friend to move them in.":"Each trip reveals a new find.",button(pets?"Treasures":"Friends",pets?"relics":"book")));
         }
     }
@@ -99,14 +153,14 @@
             const buttons = choices.slice(offset).concat(choices.slice(0,offset)).map(l=>
                 button(l,"decode",letters.indexOf(l),"accent"));
             show(places[i]+" · "+(n<6?"Treasure chest":"Hidden cache"),
-                "<p>Which letter opens the lock?</p>"+
+                '<div class="quest">'+gem(i*3+Math.floor(n/2))+"Which letter opens the lock?</div>"+
                 row(button("Listen","listen",i),`<span class="signal">${marks(view.codes[target])}</span>`)+
                 '<div class="row pad" data-lock="'+i+'">'+buttons.join("")+"</div>"+
                 row(button("Hint","hint",i),view.unlimited ? "Unlimited trips" : "Only a correct answer uses a trip."));
             return;
         }
         const task = rescue ? "Call "+friends[3*i+n/2]+" home" : n<6 ? "Open the treasure chest" : "Find a hidden cache";
-        show(places[i]+" · "+Math.min(6,n)+"/6",`<p>${task}! Send <b>${target}</b> using dots and dashes.</p>`+
+        show(places[i]+" · "+Math.min(6,n)+"/6",`<div class="quest">${rescue?pet(3*i+n/2):gem(i)}<p>${task}! Send <b>${target}</b> using dots and dashes.</p></div>`+
             row(button("Listen","listen",i),`<span class="signal">${marks(view.codes[target])}</span>`)+
             '<div id="signal">_</div><div class="row pad">'+button("•","dot")+button("━","dash")+button("↶","erase")+"</div>"+
             row(button("Use telegraph key","physical",i),button(view.unlimited?"Send":"Send · 1 trip","explore",i,"accent")));
@@ -142,6 +196,7 @@
     async function action(name,i) {
         if (busy) return;
         if (name==="back") return close();
+        if (name==="meadow") return explore(0);
         if (name==="gardenPanel") return screen("garden");
         if (["market","pond","book","relics"].includes(name)) return screen(name);
         if (name==="listen") return listen(i);
@@ -175,7 +230,7 @@
             if (["rake","plant","water","pick"].includes(name)) screen("garden");
             else if (name==="fish") screen("pond");
             else if (["sell","bake","buySeeds","buyBait","forage"].includes(name)) screen("market");
-            else if (["roof","buddy"].includes(name)) screen("home");
+            else if (["roof","buddy","snack"].includes(name)) screen("home");
             else {
                 const rescue = ["check","explore"].includes(name) && previous<6 && previous%2===0;
                 show(rescue?"A new friend!":"Island news",(rescue?pet(state().buddy):"")+
@@ -197,9 +252,10 @@
         else if (b.dataset.place!==undefined) explore(Number(b.dataset.place));
         else if (b.dataset.action) action(b.dataset.action,Number(b.dataset.choice));
     });
-    panel.addEventListener("cancel",e=>{ if (busy) e.preventDefault(); else stopScene?.(); });
+    panel.addEventListener("cancel",e=>{ if (busy) e.preventDefault(); else {scene?.close?.(); scene=null;} });
     new MutationObserver(()=>{
         if (document.body.classList.contains("touch-screensaver-active")) close();
     }).observe(document.body,{attributes:true,attributeFilter:["class"]});
     draw();
+    setInterval(()=>care(),1000);
 })();

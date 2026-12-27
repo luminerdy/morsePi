@@ -1,4 +1,6 @@
 """One saved island per local student. Routes hold the station transaction."""
+from time import time
+
 from morsepi.morse.codec import MORSE_CODE
 from morsepi.storage.durable_storage import atomic_write_json, read_json, StorageCorruption
 
@@ -9,6 +11,18 @@ RELICS = ("Sun coin", "Jade leaf", "Honey star", "Pink pearl", "Sea glass", "Moo
 PLACES = ("Daisy Meadow", "Pearl Cove", "Fern Woods", "Dragon Peak")
 COSTS = (0, 30, 60, 100)
 DECOR = ("Blue", "Berry", "Mint", "Gold")
+RAKE, SEED, SPROUT, RIPE, GROWING, FLOWER, RIPENING = range(7)
+GROW_SECONDS = 60
+RIPEN_SECONDS = 120
+SNACK_SECONDS = 600
+
+
+def advance(state, now):
+    """Resolve only unattended growth. Dry flowers and ripe fruit wait indefinitely."""
+    for i, stage in enumerate(state["garden"]):
+        if stage in (GROWING, RIPENING) and now >= state["due"][i]:
+            state["garden"][i] = FLOWER if stage == GROWING else RIPE
+            state["due"][i] = 0
 
 
 def load(path):
@@ -21,18 +35,24 @@ def load(path):
         state["garden"] = [(0, 2, 3)[state["garden"]], 0, 0]
     state.setdefault("seeds", 3)
     state.setdefault("bait", 4)
+    state.setdefault("due", [0, 0, 0])
+    state.setdefault("snack_at", 0)
+    state.setdefault("hearts", 0)
     valid = (all(type(state.get(k)) is int and state[k] >= 0 for k in
                  ("revision", "coins", "energy", "berries", "fish", "seeds", "bait"))
              and isinstance(state.get("bonus"), str)
              and state.get("open") in range(1, 5)
              and isinstance(state.get("garden"), list) and len(state["garden"]) == 3
-             and all(type(n) is int and n in range(4) for n in state["garden"])
+             and all(type(n) is int and n in range(7) for n in state["garden"])
+             and isinstance(state["due"], list) and len(state["due"]) == 3
+             and all(type(n) is int and n >= 0 for n in [*state["due"], state["snack_at"], state["hearts"]])
              and isinstance(state.get("finds"), list) and len(state["finds"]) == 4
              and all(type(n) is int and n >= 0 for n in state["finds"])
              and isinstance(state.get("roofs"), list) and state.get("roof") in state["roofs"]
              and all(i in range(4) for i in state["roofs"]) and state.get("buddy") in range(-1, 12))
     if not valid:
         raise StorageCorruption("Island save needs recovery")
+    advance(state, int(time()))
     return state
 
 
@@ -42,6 +62,8 @@ def clue(state, place, letters):
 
 
 def act(path, state, action, choice, letters, daily, answer, *, unlimited=False):
+    now = int(time())
+    advance(state, now)
     def pay(amount):
         if state["coins"] < amount:
             raise ValueError(f"You need {amount - state['coins']} more coins.")
@@ -62,19 +84,39 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False)
             raise ValueError("Use your supplies first.")
         state["bait"] = 1
         note = "Found a worm! Try the pier."
+    elif action == "snack":
+        if state["buddy"] < 0 or now < state["snack_at"]:
+            raise ValueError("No snack needed right now.")
+        if not state["berries"]:
+            raise ValueError("Pick a berry in the garden first.")
+        state["berries"] -= 1
+        state["hearts"] += 1
+        state["snack_at"] = now + SNACK_SECONDS
+        state["coins"] += 5
+        note = f'{FRIENDS[state["buddy"]]} shared 5 coins! You earned a heart.'
     elif action in ("rake", "plant", "water", "pick") and choice in range(3):
         stage = state["garden"][choice]
-        if action != ("rake", "plant", "water", "pick")[stage]:
+        if stage in (GROWING, RIPENING):
+            raise ValueError("Still growing. Check the timer on this bed.")
+        if action != {RAKE:"rake", SEED:"plant", SPROUT:"water", FLOWER:"water", RIPE:"pick"}[stage]:
             raise ValueError("Check the tool shown on this bed.")
-        if action == "plant":
+        if stage == RAKE:
+            following, note = SEED, "Soil ready! Drag a seed here."
+        elif stage == SEED:
             if not state["seeds"]:
                 raise ValueError("Buy a seed at the market.")
             state["seeds"] -= 1
-        if action == "pick":
+            following, note = SPROUT, "Planted! Bring the watering can."
+        elif stage == SPROUT:
+            state["due"][choice] = now + GROW_SECONDS
+            following, note = GROWING, "Watch for flowers in 1 minute. Water them again!"
+        elif stage == FLOWER:
+            state["due"][choice] = now + RIPEN_SECONDS
+            following, note = RIPENING, "Berries in 2 minutes! Try a fishing trip."
+        else:
             state["berries"] += 2
-        state["garden"][choice] = (stage + 1) % 4
-        note = ("Soil ready! Drag a seed here.", "Planted! Bring the watering can.",
-                "Ripe! Drag the berries to your basket.", "Picked 2 berries!")[stage]
+            following, note = RAKE, "Picked 2 berries! Bake a tart or share a snack."
+        state["garden"][choice] = following
     elif action == "fish":
         if not state["bait"]:
             raise ValueError("Get bait at the market.")

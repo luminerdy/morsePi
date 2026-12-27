@@ -15,8 +15,13 @@ still apply, and exploring leaves the saved trip balance intact.
 - **Collect supplies.** After finishing Daily, visit Island and tap Claim supplies
   for 100 coins and six trips once that day. Claimed trips carry over.
 - **Garden.** Drag the rake to one of three beds, then drag seeds and the
-  watering can to it. Pull the ripe berries into the basket. Each bed saves
-  separately. A harvest gives two berries for a tart.
+  watering can to it. Flowers open after one minute. Water them again and
+  return two minutes later. Drag ripe berries into the basket for two berries.
+  Each bed grows independently while you're away. Flowers and ripe fruit
+  wait as long as you need. Tap the reminder on the map or pier to return.
+- **Snack time.** Share a berry with your cabin friend to earn a heart and
+  five coins. The next snack is available ten minutes later, even if you
+  switch companions. Skipping a snack costs nothing.
 - **Pier.** Drag the red float into the dashed water. Ignore the quick dips.
   When the float stays down, drag it back to the wooden pier. Only landing
   a fish uses bait.

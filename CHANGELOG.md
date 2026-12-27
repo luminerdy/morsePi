@@ -6,6 +6,10 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Watch sprouts flower, water them again and return for ripe berries.
+  The map and pier show garden reminders. Share a berry at the cabin to
+  earn a friendship heart and five coins.
+
 - Drag tools across three garden beds and cast from the fishing pier. Wait for
   a long tug to land a silverfin. The market now sells berry seeds and bait.
 
