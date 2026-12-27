@@ -44,6 +44,44 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_island_rescue_and_daily_claim(self):
+        page = self.client.get("/touch/island")
+        self.assertIn("Daisy Meadow", page.text)
+        self.assertIn("/touch/island", self.client.get("/touch/daily").text)
+        payload = dict(student="pappy", revision=0, day=app_module.today_key(), choice=0)
+        def act(action, **extra):
+            return self.client.post("/touch/island", json={**payload, "action": action, **extra})
+        self.assertEqual(act("claim").status_code, 400)
+        self.assertEqual(act("explore", answer="-----").status_code, 400)
+        self.assertEqual(act("explore", choice=3, answer=".").status_code, 400)
+        with patch.object(app_module, "get_current_key_morse", return_value="."):
+            result = act("explore", answer="key").get_json()
+        self.assertEqual(result["state"]["buddy"], 0)
+        self.assertEqual(result["state"]["energy"], 2)
+        self.assertEqual(act("explore", answer=".").status_code, 409)
+        payload["revision"] = 1
+        self.assertEqual(act("fish", student="astrid").status_code, 409)
+        treasure = act("explore", answer=result["codes"][result["clues"][0]]).get_json()
+        self.assertEqual(treasure["state"]["finds"], [2, 0, 0, 0])
+        self.assertIn("Sun coin", treasure["message"])
+        payload["revision"] = 2
+        with patch.object(app_module, "daily_mission_summary", return_value=dict(date=payload["day"], completed=True)):
+            claim = act("claim").get_json()
+            self.assertEqual(claim["state"]["energy"], 7)
+            self.assertEqual(claim["state"]["coins"], 120)
+            payload["revision"] = 3
+            self.assertEqual(act("claim").status_code, 400)
+        self.assertFalse(self.student_file("astrid", "island.json").exists())
+
+    def test_island_harvest_trade_and_decorate(self):
+        for revision, action in enumerate(["garden", "garden", "garden", "bake", "fish", "sell", "fish", "sell", "fish", "sell", "fish", "sell", "roof"]):
+            response = self.client.post("/touch/island", json=dict(action=action, choice=1, student="pappy",
+                                         day=app_module.today_key(), revision=revision))
+            self.assertEqual(response.status_code, 200, response.text)
+        saved = json.loads(self.student_file("pappy", "island.json").read_text())
+        self.assertEqual((saved["coins"], saved["roof"], saved["berries"], saved["fish"]), (2, 1, 0, 0))
+        self.assertEqual(saved["energy"], 3)
+
     def test_arcade_requires_completed_mission_and_keeps_spent_time(self):
         with patch.object(app_module, "daily_mission_summary", return_value={"date": "2026-12-25", "completed": False}):
             page = self.client.get("/touch/arcade")

@@ -4,6 +4,12 @@ User-facing changes from the product-documentation transition onward.
 Earlier development history is in the [project log](docs/PROJECT_PLAN.md).
 These dated entries are not numbered release tags.
 
+## 2026-12-27
+
+- Added Telegraph Adventures with saved islands, Morse rescues and treasure
+  locks, gardening, fishing, a bakery, cabin colors and Daily supply drops.
+  Signal Maze remains available through Island.
+
 ## 2026-12-26
 
 - Touchscreen arrows now move the rover one square per tap and stop, making

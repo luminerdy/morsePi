@@ -1,0 +1,42 @@
+*{box-sizing:border-box;touch-action:manipulation;user-select:none}
+body{margin:0;background:#103e49;color:#174549;font: bold 17px/1.25 "DejaVu Sans",sans-serif}
+main{width:800px;height:480px;margin:auto;background:#fff5d9;position:relative;overflow:hidden}
+header,footer,.row{display:flex;justify-content:center;align-items:center;gap:9px}
+header,footer{height:68px;padding:8px 12px}
+header div{flex:1;min-width:0}
+small{font-size:11px;letter-spacing:1px;color:#986038}
+h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1,h2,p{margin:0}
+strong{background:#ffe391;border-radius:22px;padding:10px;font-size:15px}
+strong+strong{background:#b5ebce}
+button,a{font:inherit;cursor:pointer;min-height:44px;display:inline-grid;place-items:center;border:2px solid #154847;background:#237b70;color:white;border-radius:14px;padding:6px 12px;text-decoration:none;box-shadow:0 3px #154847}
+button:active,a:active{transform:translateY(2px);box-shadow:none}
+button:disabled{opacity:.55}
+#map{position:relative;height:344px}
+#map>svg{width:100%}
+.spot,#supply{position:absolute;background:#fff8dd;color:#224444;border-color:#69482b;box-shadow:0 3px #69482b;font-size:16px}
+.spot{translate:-50% -50%}
+.locked{background:#ffe29b}
+#supply{left:14px;top:9px;background:#ffbf56}
+#hint{flex:1;text-align:center;font-size:15px}
+dialog{border:4px solid #155453;color:inherit;width:650px;padding:24px 22px;border-radius:24px;background:#fff5d9;text-align:center;box-shadow:0 7px #133e48;max-height:460px}
+dialog::backdrop{background:#123d4dbb}
+#content{display:grid;gap:14px;justify-items:center}
+#close{position:absolute;right:10px;top:8px;width:46px;font-size:25px;padding:0}
+h2{font-size:25px;max-width:495px}
+p{max-width:550px;font-size:17px}
+.row{flex-wrap:wrap}
+#signal,.signal{font-size:33px;letter-spacing:5px;min-height:47px;color:#17566a}
+.pad button{width:105px;font-size:26px;background:#265d79}
+#notice{font-size:16px;color:#983f23;min-height:22px}
+.pet{height:88px;width:90px}
+.album{display:grid;grid-template-columns:repeat(4,132px);gap:8px}
+.album>*{background:#ffebbb;color:#16444a;min-height:72px;display:grid;place-items:center;border-radius:12px;font-size:15px;padding:3px}
+.album .pet{height:46px}
+.album span{color:#885d38}
+.accent{background:#ffbd53;color:#493119}
+#dock{width:100%;height:110px;background:#4baac8;border-radius:18px;display:grid;place-items:center;font-size:26px;color:white}
+#dock.bite{background:#227650}
+.swatch{height:20px;width:62px;border-radius:12px;border:2px solid white}
+#content button{min-height:49px}
+#content .album button{min-height:72px}

@@ -1,0 +1,27 @@
+# Pappy’s Telegraph Adventures
+
+Choose your name, then tap **Island** on Daily or Menu. Start at **Daisy Meadow**.
+Each student starts with three trips. A correct answer spends one trip and earns
+10 coins. Mistakes are free. Tap **Listen** to hear a signal at station speed.
+
+- **Rescue a friend.** Copy the signal with the dot and dash buttons, then tap
+  Send. For the physical key, tap Use telegraph key first, key the letter, then
+  tap Check. Clear resets the key for another attempt.
+- **Open a chest.** Read or listen to its code and choose a letter. Hint is free.
+  Clues use the student’s active practice letters. Island answers do not count
+  as Daily Mission attempts or affect mastery.
+- **Collect supplies.** After finishing Daily, visit Island and tap Claim supplies
+  for 100 coins and six trips once that day. Claimed trips carry over.
+- **Visit the garden and pier.** Plant, water and pick berries. Cast a line and
+  reel in when the water turns green. Bake tarts and sell fish at the market.
+  These activities are always open, even with no trips left.
+- **Build trails.** Unlock Pearl Cove, Fern Woods and Dragon Peak in order
+  for 30, 60 and 100 coins. Dragon Peak also needs eight active practice letters.
+  Each area has three friends and three treasures. Later trips earn 25 coins.
+- **Settle in.** Pick a companion in Field book. Buy roof colors at the cabin
+  for 20 coins each. You can change back to any owned color for free.
+
+The island is saved automatically in each local profile's island.json, included
+in station backups and cleared with a student reset. Use a permanent profile
+to keep it. Family sharing is not enabled for island items. Maze still opens
+the separate timed arcade game.

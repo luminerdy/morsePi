@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>Pappy’s Telegraph Adventures</title>
+<link rel="stylesheet" href="/static/touch.css?v=20261219-messages-2">
+<link rel="stylesheet" href="/static/island.css?v=1">
+</head>
+<body class="touch-ui">
+<main id="island" data-view='{{ view|tojson }}' data-catalog='{{ [friends,relics,places,costs,roofs]|tojson }}'
+ data-tone="{{ timing.tone_hz }}" data-dot="{{ timing.dot_ms }}">
+<header><div><small>PAPPY’S TELEGRAPH ADVENTURES</small><h1>{{ current_student.name }}’s Island</h1></div>
+<strong id="coins"></strong><strong id="energy"></strong><a href="/touch/daily">Daily</a><a href="/touch/menu">Menu</a></header>
+<section id="map">
+<svg viewBox="0 0 800 344" aria-hidden="true">
+<defs>
+<pattern id="sea" width="96" height="52" patternUnits="userSpaceOnUse">
+<rect width="96" height="52" fill="#43b7cb"/><path d="M5 14q7 5 14 0t14 0M58 38q6 4 12 0t12 0" fill="none" stroke="#87dce0" stroke-width="3"/></pattern>
+<g id="tree"><path d="M0 0v-29" stroke="#835738" stroke-width="9"/><path d="M-19-14Q-28-24-16-33Q-18-53 0-57Q17-56 17-34Q29-27 19-14Z" fill="#208663" stroke="#175b50" stroke-width="3"/><path d="M-14-31Q-13-51 0-52Q12-50 11-40L2-41L-3-34Z" fill="#8acb54"/></g>
+<g id="flower"><path d="M0 0v-10" stroke="#389659" stroke-width="3"/><circle cy="-11" r="6" fill="#fff7d0"/><circle cy="-11" r="3" fill="#f79947"/></g>
+<g id="peak"><path d="M-62 0L-10-92Q0-105 10-92L65 0Z" fill="#795a90" stroke="#503e6a" stroke-width="4"/><path d="M-31-54L-8-92Q0-101 8-92L32-54L10-64L0-49L-10-64Z" fill="#fff2dd"/></g>
+</defs>
+<rect width="800" height="344" fill="url(#sea)"/>
+<path d="M57 168Q-12 70 154 59Q247 64 302 29Q406-9 511 58Q681 7 748 94Q817 167 712 215Q682 326 515 309Q415 359 284 302Q175 342 97 287Q30 251 57 168Z" fill="#95e2dc" stroke="#95e2dc" stroke-width="23"/>
+<path d="M57 168Q-12 70 154 59Q247 64 302 29Q406-9 511 58Q681 7 748 94Q817 167 712 215Q682 326 515 309Q415 359 284 302Q175 342 97 287Q30 251 57 168Z" fill="#ffdc8e" stroke="#fff1bd" stroke-width="6"/>
+<path d="M72 151Q36 76 171 73L327 37Q414 7 514 70Q701 10 734 109Q783 161 659 206Q640 290 490 284Q409 326 267 277Q109 324 80 240Z" fill="#acd964" stroke="#85bd56" stroke-width="7"/>
+<path d="M122 140Q300 95 388 171T663 144M386 171L191 250M386 171L520 265" stroke="#f7d688" stroke-width="21" fill="none" stroke-linecap="round"/>
+{% for x,y in [(91,129),(127,107),(163,117),(191,130),(108,144),(155,145),(281,91),(479,144),(556,115),(603,106),(279,270),(322,279),(603,241),(235,154)] %}<use href="#tree" x="{{x}}" y="{{y}}"/>{% endfor %}
+{% for x,y in [(163,238),(188,228),(211,236),(126,217),(176,247),(219,214),(244,245),(456,85),(491,222),(310,158),(536,155),(589,198),(103,253)] %}<use href="#flower" x="{{x}}" y="{{y}}"/>{% endfor %}
+<use href="#peak" x="670" y="133"/><use href="#peak" transform="translate(609 134) scale(.64)"/>
+<g stroke="#624331" stroke-width="4" stroke-linejoin="round">
+<path fill="#ffedc2" d="M338 113h91v74h-91z"/><path fill="#ab5a38" d="M399 76h17v36h-17z"/>
+<path id="roof" fill="#488ae0" d="M322 125l61-58 62 58h-22l-40-34-40 34z"/>
+<path fill="#ffedc2" d="M348 120l35-28 35 28" stroke="none"/>
+<path fill="#996243" d="M351 186v-35q13-18 26 0v35z"/><path fill="#76d8dd" d="M389 139h27v26h-27zM402 139v26M389 152h27"/>
+<path d="M493 228h72v63h-72z" fill="#ad6741"/><path d="M493 249h72M493 270h72M517 228v63M541 228v63"/>
+<path d="M630 253l76 34-18 36-75-35z" fill="#cc8c56"/><path d="M647 262l-16 34M663 269l-16 34M679 277l-16 33"/>
+</g>
+<g id="sprouts"></g>
+<g transform="translate(742 237)" fill="#fb9971" stroke="#894639" stroke-width="3"><path d="M-23 0Q-3-24 15-4L29-12V12L15 4Q-3 24-23 0Z"/><circle cx="-11" cy="-2" r="2"/></g>
+<g id="companion" transform="translate(449 186)"></g>
+</svg>
+{% for i,x,y in [(0,177,265),(1,693,302),(2,136,149),(3,666,143)] %}
+<button class="spot" id="place{{i}}" data-place="{{i}}" style="left:{{x}}px;top:{{y}}px"></button>
+{% endfor %}
+<button class="spot" data-panel="home" style="left:378px;top:202px">Cabin</button>
+<button class="spot" data-panel="garden" style="left:517px;top:295px">Garden</button>
+<button class="spot" data-panel="pond" style="left:704px;top:206px">Fish</button>
+<button id="supply" data-panel="supply"></button>
+</section>
+<footer><button data-panel="book">Field book</button><button data-panel="market">Market & bakery</button><span id="hint"></span><a href="/touch/arcade">Maze</a></footer>
+<dialog id="panel"><div id="content"></div><button id="close" aria-label="Back to island">×</button></dialog>
+</main>
+<script src="/static/app.js?v=20261219-messages-2"></script>
+<script src="/static/island.js?v=1"></script>
+</body></html>

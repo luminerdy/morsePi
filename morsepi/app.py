@@ -47,6 +47,7 @@ from morsepi.messaging.message_sync import AwsCliObjectStore, load_family_learni
 from morsepi.learning.practice_attempts import append_practice_attempt, normalize_timing_events, rounded_ms, set_attempts_path, timing_summary
 from morsepi.learning.rhythm_coach import rhythm_coach
 from morsepi.learning.read_choices import read_choices
+from morsepi.learning import island
 from morsepi.learning.arcade_rewards import allowance as arcade_allowance, lease as arcade_lease
 from morsepi.learning.practice_progress import all_mode_details, choose_next_letter, load_progress, mode_score, overall_score, progress_summary, record_attempt, save_progress, set_progress_path
 import morsepi.students.student_profiles as student_profile_store
@@ -4704,6 +4705,39 @@ def touch_index():
 @app.route("/touch/menu", methods=["GET", "POST"])
 def touch_menu():
     return render_practice_template("touch_menu.html")
+
+
+@app.route("/touch/island", methods=["GET", "POST"])
+def touch_island():
+    student = g.current_student["id"]
+    path = student_data_path(student, "island.json")
+    state = island.load(path)
+    daily = daily_mission_summary()
+    letters = get_unlocked_practice_letters()
+    note = ""
+    if request.method == "POST":
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or type(data.get("choice")) is not int:
+            return jsonify(message="Invalid island action."), 400
+        if (data.get("student") != student or data.get("revision") != state["revision"]
+                or data.get("day") != daily["date"]):
+            return jsonify(message="Island changed. Reopen the island."), 409
+        answer = data.get("answer")
+        if data.get("action") == "explore" and answer == "key":
+            answer = "".join(get_current_key_morse().split())
+            clear_key_state()
+        try:
+            note = island.act(path, state, data.get("action"), data["choice"], letters, daily, answer)
+        except ValueError as error:
+            return jsonify(message=str(error)), 400
+    view = dict(state=state, student=student, day=daily["date"], completed=daily["completed"],
+                clues=[island.clue(state, i, letters) for i in range(4)],
+                codes={letter: island.MORSE_CODE[letter] for letter in letters}, message=note)
+    if request.method == "POST":
+        return jsonify(view)
+    return render_template("touch_island.html", view=view, friends=island.FRIENDS, relics=island.RELICS,
+                           places=island.PLACES, costs=island.COSTS, roofs=island.DECOR,
+                           timing=get_morse_timing())
 
 
 @app.route("/touch/arcade")
