@@ -8,7 +8,7 @@ These dated entries are not numbered release tags.
 
 - Added Telegraph Adventures with saved islands, Morse rescues and treasure
   locks, gardening, fishing, a bakery, cabin colors and Daily supply drops.
-  Signal Maze remains available through Island.
+- Removed Signal Maze and its five-minute play allowance.
 
 ## 2026-12-26
 

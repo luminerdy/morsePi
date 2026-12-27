@@ -82,24 +82,6 @@ class RouteRenderTests(unittest.TestCase):
         self.assertEqual((saved["coins"], saved["roof"], saved["berries"], saved["fish"]), (2, 1, 0, 0))
         self.assertEqual(saved["energy"], 3)
 
-    def test_arcade_requires_completed_mission_and_keeps_spent_time(self):
-        with patch.object(app_module, "daily_mission_summary", return_value={"date": "2026-12-25", "completed": False}):
-            page = self.client.get("/touch/arcade")
-            self.assertEqual(page.status_code, 200)
-            self.assertIn("Finish your Daily Mission", page.text)
-            self.assertEqual(self.client.post("/touch/arcade/play", json={"action": "start", "student": "pappy"}).status_code, 403)
-        with patch.object(app_module, "daily_mission_summary", return_value={"date": "2026-12-25", "completed": True}), patch.object(app_module, "time", return_value=100):
-            first = self.client.post("/touch/arcade/play", json={"action": "start", "student": "pappy"}).get_json()
-            self.assertEqual(first["remaining"], 295)
-            self.assertIn('data-remaining="295"', self.client.get("/touch/arcade").text)
-            second = self.client.post("/touch/arcade/play", json={"action": "renew", "student": "pappy", "token": first["token"]}).get_json()
-            self.assertEqual(first, second)
-
-    def test_arcade_rejects_malformed_requests_and_student_switch(self):
-        for value in [[], None, {"action": []}, {"action": "bogus"}, {"action": "renew"}]:
-            self.assertEqual(self.client.post("/touch/arcade/play", json=value).status_code, 400)
-        self.assertEqual(self.client.post("/touch/arcade/play", json={"action": "start", "student": "astrid"}).status_code, 409)
-
     def test_browser_repair_requires_admin_and_uses_fixed_service(self):
         with patch.object(app_module, "legacy_or_session_admin_authorized", return_value=False), patch.object(app_module, "run_system_command") as run:
             response = self.client.post("/touch/system/action", data={"action": "repair-browser"})

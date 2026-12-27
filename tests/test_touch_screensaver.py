@@ -56,11 +56,6 @@ class TouchScreensaverTests(unittest.TestCase):
             self.assertIn("/static/touch.css?v=20261219-messages-2", source, path.name)
             if path.name == "touch_shutdown.html":
                 self.assertNotIn("/static/app.js", source, path.name)
-            elif path.name == "touch_arcade.html":
-                # The arcade owns its gamepad/pause lifecycle. The shared idle
-                # overlay cannot observe gamepad input and would cover a game.
-                self.assertNotIn("/static/app.js", source, path.name)
-                self.assertIn("/static/arcade.js?v=3", source, path.name)
             else:
                 self.assertIn("/static/app.js?v=20261219-messages-2", source, path.name)
 

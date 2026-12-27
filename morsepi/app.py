@@ -48,7 +48,6 @@ from morsepi.learning.practice_attempts import append_practice_attempt, normaliz
 from morsepi.learning.rhythm_coach import rhythm_coach
 from morsepi.learning.read_choices import read_choices
 from morsepi.learning import island
-from morsepi.learning.arcade_rewards import allowance as arcade_allowance, lease as arcade_lease
 from morsepi.learning.practice_progress import all_mode_details, choose_next_letter, load_progress, mode_score, overall_score, progress_summary, record_attempt, save_progress, set_progress_path
 import morsepi.students.student_profiles as student_profile_store
 
@@ -4738,33 +4737,6 @@ def touch_island():
     return render_template("touch_island.html", view=view, friends=island.FRIENDS, relics=island.RELICS,
                            places=island.PLACES, costs=island.COSTS, roofs=island.DECOR,
                            timing=get_morse_timing())
-
-
-@app.route("/touch/arcade")
-def touch_arcade():
-    daily = daily_mission_summary()
-    reward = arcade_allowance(student_data_path(g.current_student["id"], "arcade_rewards.json"),
-                              daily["date"], daily["completed"])
-    return render_template("touch_arcade.html", reward=reward)
-
-
-@app.route("/touch/arcade/play", methods=["POST"])
-def touch_arcade_play():
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict) or payload.get("action") not in ("start", "renew"):
-        return jsonify(error="Invalid arcade action"), 400
-    token = payload.get("token") if payload["action"] == "renew" else None
-    if payload["action"] == "renew" and (not isinstance(token, str) or not token):
-        return jsonify(error="Missing play token"), 400
-    # Bind a rendered page to its student, even if another tab switches profiles.
-    if payload.get("student") != g.current_student["id"]:
-        return jsonify(error="Student changed. Return to the arcade menu."), 409
-    daily = daily_mission_summary()
-    result = arcade_lease(student_data_path(g.current_student["id"], "arcade_rewards.json"),
-                          daily["date"], daily["completed"], time(), token)
-    if result is None:
-        return jsonify(error="Playtime finished. Come back after your next Daily Mission."), 403
-    return jsonify(result)
 
 
 @app.route("/touch/shutdown", methods=["GET", "POST"])

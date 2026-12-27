@@ -23,5 +23,4 @@ Each student starts with three trips. A correct answer spends one trip and earns
 
 The island is saved automatically in each local profile's island.json, included
 in station backups and cleared with a student reset. Use a permanent profile
-to keep it. Family sharing is not enabled for island items. Maze still opens
-the separate timed arcade game.
+to keep it. Family sharing is not enabled for island items.

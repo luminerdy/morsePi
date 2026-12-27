@@ -31,9 +31,8 @@ effort, not just perfect scores.
   views offer different ways to practice.
 - **Explore [Telegraph Adventures](docs/TELEGRAPH_ADVENTURES.md)** to rescue friends,
   decode treasure locks and decorate a saved island using the touchscreen or key.
-- **Earn a reward:** completing the Daily Mission unlocks five minutes of
-  [Signal Maze](docs/REWARD_ARCADE.md), an offline arcade game with touch and
-  standard USB/Bluetooth gamepad controls.
+- **Earn a reward:** finish the Daily Mission and claim 100 coins and six
+  exploration trips on the island.
 - **Share a station:** separate student profiles keep practice histories apart;
   an adult PIN protects administration.
 

@@ -21,7 +21,6 @@ STUDENT_FILES = [
     "practice_attempts.jsonl",
     "word_attempts.jsonl",
     "bonus_attempts.jsonl",
-    "arcade_rewards.json",
     "island.json",
     "message_draft.json",
     "message_preferences.json",
