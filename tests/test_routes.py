@@ -44,6 +44,58 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_island_backlog(self):
+        from datetime import date, timedelta
+        rewards = app_module.island_rewards
+        start = date(2026, 1, 1)
+        days = [(start + timedelta(days=n)).isoformat() for n in range(38)]
+        history = dict(letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ", blocks=633,
+                       days=days[:24], returns=days[:6])
+        path = self.student_file("pappy","island.json")
+        state = app_module.island.load(path)
+        for day in days:
+            parcel = rewards.parcel(state["mail"], history, day)
+            self.assertLessEqual(parcel["coins"], 33)
+            self.assertLessEqual(parcel["trips"], 3)
+            self.assertLessEqual(len(parcel["letters"]), 1)
+            if parcel["trips"] or parcel["coins"]:
+                rewards.collect(state, history, day)
+                with self.assertRaises(ValueError):
+                    rewards.collect(state, history, day)
+            rewards.unwrap(state, day)
+            with self.assertRaises(ValueError):
+                rewards.unwrap(state, day)
+        self.assertEqual((state["coins"],state["energy"]-3,state["opened"]),(771,36,38))
+        self.assertEqual(state["mail"]["letters"],history["letters"])
+        self.assertFalse(rewards.parcel(state["mail"],history,days[-1])["saved"])
+
+    def test_island_pace(self):
+        path = self.student_file("pappy","island.json")
+        island = app_module.island
+        state = island.load(path)
+        def trip(day):
+            island.act(path,state,"explore",0,["E"],{"date":day},".",unlimited=True)
+            return island.load(path)
+        first = "2026-01-01"
+        for _ in range(2):
+            state = trip(first)
+            self.assertEqual(state["pages"],0)
+        state = trip(first)
+        self.assertEqual(state["pages"],1)
+        for _ in range(10):
+            state = trip(first)
+        journal = app_module.island_nature.journal(state,first)
+        self.assertEqual(state["pages"],1)
+        self.assertTrue(journal[1]["tomorrow"])
+        self.assertNotIn("name",journal[1])
+        state = trip("2026-01-02")
+        self.assertEqual(state["pages"],2)
+        state = trip("2026-01-03")
+        self.assertEqual(state["pages"],3)
+        state = trip("2026-01-04")
+        self.assertEqual(state["pages"],3)
+        self.assertEqual(state["energy"],3)
+
     def test_island_nature(self):
         path = self.student_file("pappy", "island.json")
         def guess(index, answer, status):
@@ -55,6 +107,7 @@ class RouteRenderTests(unittest.TestCase):
         guess(0,1,400)
         state = app_module.island.load(path)
         del state["stars"]
+        del state["pages"]
         state.update(finds=[6,6,6,2],energy=0,open=4)
         app_module.atomic_write_json(path,state)
         guess(-1,1,400)
@@ -78,21 +131,26 @@ class RouteRenderTests(unittest.TestCase):
             del old[key]
         old["mail"].update(days=["2025-01-01"], returns=["2025-01-01"], letters="ETA")
         app_module.atomic_write_json(path, old)
-        def unwrap(revision, choice, status):
-            response = self.client.post("/touch/island", json=dict(student="pappy", day=app_module.today_key(),
-                                        revision=revision, action="unwrap", choice=choice, surprises=100))
+        def unwrap(revision, choice, status, day="2026-01-01"):
+            with patch.object(app_module,"daily_mission_summary",return_value=dict(date=day,completed=False)):
+                response = self.client.post("/touch/island", json=dict(student="pappy", day=day,
+                                            revision=revision, action="unwrap", choice=choice, surprises=100))
             self.assertEqual(response.status_code, status, response.text)
             return response.get_json()
         first = unwrap(0,0,200)
-        self.assertEqual(first["surprises"], 2)
+        self.assertEqual(first["surprises"], 0)
+        self.assertEqual(app_module.island_rewards.surprises(island.load(path)),2)
         self.assertNotIn("bag", first["state"])
         unwrap(0,0,409)
-        self.assertEqual(unwrap(1,1,200)["surprises"], 0)
-        unwrap(2,0,400)
+        unwrap(1,0,400)
+        unwrap(1,1,400,"2026-01-02")
+        unwrap(1,0,200,"2026-01-02")
+        unwrap(2,0,200,"2026-01-03")
+        unwrap(3,0,400,"2026-01-04")
         state = island.load(path)
         self.assertEqual([state[k] for k in ("star","gold","maps")], [1,1,1])
         def act(action, answer=""):
-            island.act(path, state, action, 0, ["E"], {}, answer)
+            island.act(path, state, action, 0, ["E"], {"date":"2026-01-04"}, answer)
         act("fish")
         self.assertEqual((state["bait"],state["fish"],state["star"]), (4,2,0))
         with self.assertRaises(ValueError):
@@ -133,13 +191,13 @@ class RouteRenderTests(unittest.TestCase):
         self.assertIn("Island mail is ready!", self.client.get("/touch/daily").text)
         collect(0, 409, "astrid")
         state = collect(0, 200)["state"]
-        self.assertEqual((state["coins"], state["energy"], state["seeds"], state["bait"]), (13, 7, 5, 6))
+        self.assertEqual((state["coins"], state["energy"], state["seeds"], state["bait"]), (13, 6, 4, 5))
         self.assertEqual(state["mail"]["returns"], ["2025-01-04"])
         self.assertEqual(state["mail"]["letters"], "")
         collect(0, 409)
         collect(1, 400)
         record(5, 1)
-        self.assertEqual(collect(1, 200)["state"]["energy"], 8)
+        collect(1, 400)
         self.assertNotIn("Island mail is ready!", self.client.get("/touch/daily").text)
         self.assertFalse(self.student_file("astrid", "island.json").exists())
         self.client.set_cookie("morse_student_id", "astrid")
@@ -158,10 +216,12 @@ class RouteRenderTests(unittest.TestCase):
         past, activity = history("ETANIMSO", {}, ["2026-01-07"] + ["2026-01-10"]*9)
         self.assertEqual(activity["review"], 1)
         state = app_module.island.load(self.student_file("pappy","island.json"))
-        rewards.collect(state, partial)
-        rewards.collect(state, past)
+        rewards.collect(state, partial, "2026-01-01")
+        self.assertTrue(rewards.parcel(state["mail"], past, "2026-01-01")["saved"])
+        for day in range(2,9):
+            rewards.collect(state, past, f"2026-01-0{day}")
         self.assertEqual(state["coins"], 26)
-        self.assertEqual(rewards.parcel(state["mail"], partial)["coins"], 0)
+        self.assertEqual(rewards.parcel(state["mail"], partial,"2026-01-09")["coins"], 0)
         legacy = {"E":{"send":{"attempts":25, "correct":4}}}
         older, _ = history("ETANIM", legacy, ["2026-01-01"]*10)
         self.assertEqual(older["blocks"], 5)

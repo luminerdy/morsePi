@@ -29,6 +29,9 @@ Once you advance beyond the starter set, all active alphabet letters count.
 The mailbox uses saved practice totals as a fallback for older profiles.
 Only dated records can earn practice days or comeback bonuses. Each parcel is
 credited once, even if you spend the coins or revisit the island.
+Mail arrives gradually. Each local day can deliver one stamp, one practice
+day, one comeback and up to 20 coins from five-attempt groups. Extra credit
+stays in your practice history for later days.
 
 ## Surprise gifts
 
@@ -37,8 +40,8 @@ one per three alphabet stamps and one per comeback. Previously collected
 mail counts too. Each Daily supply drop also includes a present. Saves from
 before this update only remember the most recent Daily supply drop.
 
-Tap the wrapped present at the bottom left of the map. Unwrap one at a time
-or open the whole stack. Every set of three contains one of each in a shuffled
+Tap the wrapped present at the bottom left of the map. Unwrap at most one
+per local day. Every set of three contains one of each in a shuffled
 order. Each prize works automatically.
 
 - **Golden seed** grows four berries. Look for a star on that garden bed.
@@ -50,8 +53,11 @@ items stay on this student's island.
 
 ## Nature journal
 
-Tap **Field book → Nature**. New pages appear after 1, 2, 4, 6, 9, 12, 16
-and 20 successful Morse trips, including past trips and repeat visits.
+Tap **Field book → Nature**. New pages unlock on successful Morse trips
+starting at totals of 3, 7, 12, 18, 25, 33, 42 and 52. At most one can appear
+per local day. Extra trips still count. If you pass the next goal today,
+take one successful trip another day to discover the next page. Previously
+unlocked pages and stars stay in your journal.
 Listen to the first letter of the name, then investigate the question.
 Look up the suggested phrase with a grown-up, or tap **Field notes** for a
 clue right on the Pi. No internet or trips are needed to answer.

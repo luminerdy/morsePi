@@ -49,6 +49,8 @@ def load(path):
     state.setdefault("beacon", False)
     state.setdefault("mail", island_rewards.empty())
     state.setdefault("stars", [])
+    state.setdefault("gift_day", "")
+    state.setdefault("discovery_day", "")
     state.setdefault("daily_boxes", int(bool(state.get("bonus"))))
     state.setdefault("bag", [])
     state.setdefault("gold_beds", [False]*3)
@@ -57,6 +59,7 @@ def load(path):
     valid = (all(type(state.get(k)) is int and state[k] >= 0 for k in
                  ("revision", "coins", "energy", "berries", "fish", "seeds", "bait"))
              and isinstance(state.get("bonus"), str)
+             and isinstance(state["gift_day"], str) and isinstance(state["discovery_day"], str)
              and island_rewards.valid(state["mail"])
              and isinstance(state["stars"], list)
              and all(type(i) is int and i in range(len(island_nature.CARDS)) for i in state["stars"])
@@ -80,6 +83,10 @@ def load(path):
              and all(i in range(4) for i in state["roofs"]) and state.get("buddy") in range(-1, 12))
     if not valid:
         raise StorageCorruption("Island save needs recovery")
+    # Earlier versions unlocked pages by trip count alone. Keep every visible page.
+    state.setdefault("pages", sum(sum(state["finds"]) >= n for n in island_nature.OLD_TRIPS))
+    if type(state["pages"]) is not int or not 0 <= state["pages"] <= len(island_nature.CARDS):
+        raise StorageCorruption("Island journal needs recovery")
     advance(state, int(time()))
     return state
 
@@ -100,9 +107,9 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
     if action == "nature":
         note = island_nature.identify(state, choice, answer)
     elif action == "mail" and earned is not None:
-        note = island_rewards.collect(state, earned)
-    elif action == "unwrap" and choice in (0, 1):
-        note = island_rewards.unwrap(state, bulk=choice == 1)
+        note = island_rewards.collect(state, earned, daily["date"])
+    elif action == "unwrap" and choice == 0:
+        note = island_rewards.unwrap(state, daily["date"])
     elif action == "beacon":
         if state["beacon"] or not all(lights(state)):
             raise ValueError("The lighthouse needs four lights and can only be lit once.")
@@ -116,7 +123,7 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
             raise ValueError("Finish a new Daily Mission for another supply drop.")
         state.update(bonus=daily["date"], coins=state["coins"]+100, energy=state["energy"]+6)
         state["daily_boxes"] += 1
-        note = "Supply drop! 100 coins, 6 expeditions and a surprise."
+        note = "Supply drop! 100 coins and 6 expeditions."
     elif action in ("buySeeds", "buyBait"):
         item, price = ("seeds", 2) if action == "buySeeds" else ("bait", 1)
         pay(price)
@@ -206,6 +213,7 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
             raise ValueError("Try that signal again. You still have your expedition!")
         n = state["finds"][choice]
         state["finds"][choice] += 1
+        island_nature.discover(state, daily["date"])
         if not unlimited:
             state["energy"] -= 1
         state["coins"] += 10

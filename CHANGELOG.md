@@ -6,6 +6,9 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Space out nature discoveries, deliver practice credit in smaller parcels
+  and unwrap one surprise a day. Existing pages and gifts are preserved.
+
 - Discover eight real plants and animals on Morse trips. Open the Nature
   journal in the Field book for illustrated questions and offline clues.
 

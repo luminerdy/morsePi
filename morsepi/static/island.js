@@ -37,12 +37,13 @@
     function natureBook(){
         const stars=state().stars;
         const cards=view.nature.map((c,i)=>c.left?
-            `<div class="hiddenFind">?<span>${quantity(c.left,"trip")} left</span></div>`:
+            `<div class="hiddenFind">?<span>${c.next?quantity(c.left,"trip")+" left":""}</span></div>`:
             button(naturePlate(i)+(stars.includes(i)?"★ ":"")+c.name,"species",i,stars.includes(i)?"studied":"")).join("");
         show(stars.length===view.nature.length?"Island Naturalist!":"Nature journal · "+stars.length+"/"+view.nature.length+" stars",
             '<div class="natureGrid">'+cards+'</div>'+
             row(button("Friends","book"),button("Treasures","relics"),button("Next quest","story",0,"accent")));
-        note("Morse trips reveal new pages. Answer a question to earn a star.");
+        note(view.nature.some(c=>c.next&&c.tomorrow)?"One new page a day. Keep exploring to get a head start!":
+            "Morse trips reveal new pages. Answer a question to earn a star.");
     }
     function species(i,notes=false){
         const c=view.nature[i], won=state().stars.includes(i);
@@ -78,19 +79,21 @@
         const card=([key,,title,,, ,icon])=>`<div class="prize"><svg viewBox="0 0 60 60" fill="none" stroke="#584035" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>${title} × ${s[key]-(before?.[key]||0)}</div>`;
         if (before) {
             const [,friend,title,line,destination,target]=gained[0];
-            const single=gained.length===1;
-            show(single?title+"!":"A bundle of surprises!",
+            show(title+"!",
                 '<div class="unwrapped">'+row(...gained.map(card))+'</div>'+
-                row(pet(friend),'<p class="giftNote">'+(single?line:"Your next seeds, casts and Morse clues have a little extra magic!")+" — "+friends[friend]+"</p>")+
-                row(single?button(destination,target):button("Back to island","back"),left?button("Unwrap next · "+left,"unwrap",0,"accent"):"",button("My gifts","presents")));
+                row(pet(friend),'<p class="giftNote">'+line+" — "+friends[friend]+"</p>")+
+                row(button(destination,target),button("Back to island","back")));
             return;
         }
         const box=left?button(parcelArt+"Tap to unwrap","unwrap",0,"parcel"):"";
-        show(left?quantity(left,"surprise")+" waiting":"Island gifts",
-            box+'<p>Earn a surprise for each 5-try day, 3 new stamps, comeback or Daily supply drop.</p>'+
-            row(...prizes.map(card))+
-            row(button(hasMail()?"Collect practice mail":"Mail","inbox"),left>1?button("Open all "+left,"unwrap",1):button("Daily supplies","supplies")));
-        note("Your special items are used first, automatically.");
+        const stock=prizes.filter(([key])=>s[key]>0);
+        const message=s.gift_day>=view.day?"You opened today’s gift. Any extras are saved for another day.":
+            "Earn a gift with five tries in a day, then collect your mail. Open one gift each day.";
+        show(left?"A surprise for you":"Island gifts",
+            box+'<p>'+message+'</p>'+
+            (stock.length?row(...stock.map(card)):"")+
+            row(button(hasMail()?"Collect practice mail":"Mail","inbox"),button("Daily supplies","supplies")));
+        if (stock.length) note("Your special items are used first, automatically.");
     }
     const hasMail = ()=>view.rewards && (view.rewards.gift.coins || view.rewards.gift.trips);
     const quantity = (n,item)=>n && n+" "+item+(n===1?"":"s");
@@ -102,7 +105,8 @@
             `<i class="${g.letters.includes(c)?"fresh":letters.includes(c)?"owned":""}">${c}</i>`).join("");
         const progress=days<3?days+"/3 days for a pet scarf":days<7?days+"/7 days for a gold rod":"Pet scarf and gold rod earned!";
         const link=r.review?'<a href="/touch/practice/run?mode=warmup">Warm up</a>':'<a href="/touch/practice">Practice</a>';
-        const message=r.review?"Welcome back! Try "+r.review+" more for 10 coins and 2 trips.":
+        const message=g.saved?"I’m saving more prizes for another day. You won’t lose them!":
+            r.review?"Welcome back! Try "+r.review+" more for 10 coins and 2 trips.":
             g.returns?"Welcome back! You kept trying and found your rhythm again.":
             hasMail()?"I saved your prizes from practice. Even the tricky tries count!":
             "Every 5 tries earn a coin. Try 5 in one day for a trip, seed and bait.";
@@ -168,7 +172,7 @@
         el("supply").textContent = s.bonus===view.day ? "Supplies collected" : view.completed ? "Claim supplies!" : "Daily supplies";
         el("mail").textContent=hasMail()?"Mail!":"Mail";
         el("mail").classList.toggle("ready",!!hasMail());
-        el("gifts").innerHTML=parcelArt+(view.surprises?"×"+view.surprises:"Gifts");
+        el("gifts").innerHTML=parcelArt+(view.surprises?"New!":"Gifts");
         el("fieldBook").textContent=natureDue()?"Field book ★":"Field book";
         care(true);
     }
@@ -408,7 +412,8 @@
             const discovery=page<0?"":button("New discovery · "+view.nature[page].name,"species",page,"accent");
             if (name==="unwrap") return presents(oldState);
             if (name==="claim") {
-                show("Daily delivery",'<p>'+view.message+'</p>'+button(parcelArt+"Tap to unwrap","unwrap",0,"parcel"));
+                show("Daily delivery",'<p>'+view.message+'</p>'+(view.surprises?
+                    button(parcelArt+"Tap to unwrap","unwrap",0,"parcel"):"<p>Your next gift is saved for tomorrow.</p>"+button("Back to island","back")));
                 return;
             }
             if (name==="mail") {
@@ -416,7 +421,7 @@
                 show("Special delivery!",pet(0)+'<strong>'+parcelText(rewards.gift)+'</strong>'+
                     (old<3 && days>=3?"<p>Your friends have a new red scarf!</p>":"")+
                     (old<7 && days>=7?"<p>A gold fishing rod is waiting at the pier!</p>":"")+
-                    row(button("Back to island","back"),view.surprises?button("Gifts · "+view.surprises,"presents",0,"accent"):"",button("My stamps","inbox")));
+                    row(button("Back to island","back"),view.surprises?button("Today’s gift","presents",0,"accent"):"",button("My stamps","inbox")));
                 return note(view.message);
             }
             if (name==="beacon") return journal(view.message);

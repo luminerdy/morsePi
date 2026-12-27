@@ -44,7 +44,7 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     const view = {state, codes:{A:".-"}, clues:["A"],day:"today",student:"test",lights:[false,false,false,false]};
     state.mail={letters:"",days:[]};
     state.stars=[];
-    view.nature=[{left:1,name:"Aye-aye",options:["Tail","Finger","Nose"],fact:"Taps wood",signal:".-",clue:"Middle finger",question:"What taps?"}];
+    view.nature=[{left:3,next:true},{left:7,next:false}];
     Object.assign(state,{star:0,gold:0,maps:0});
     view.rewards={today:5,next:5,review:0,gift:{coins:4,letters:"A",days:1,returns:0,trips:1,blocks:1}};
     root.dataset.view=JSON.stringify(view);
@@ -76,7 +76,7 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
             assert.equal(body.revision,0);
             assert.equal(body.answer,requests++ ? ".-" : ".");
             if(requests===1) return {ok:false,json:async()=>({message:"Try again"})};
-            view.nature[0].left=0;
+            view.nature[0]={left:0,name:"Aye-aye",options:["Tail","Finger","Nose"],fact:"Taps wood",signal:".-",clue:"Middle finger",question:"What taps?"};
             return {ok:true,json:async()=>({...view,message:"Rescued Pip!",state:{...state,revision:1,energy:2,buddy:0,finds:[1,0,0,0]}})};
         }
     });
@@ -85,6 +85,9 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
         root.listeners.click({target:{closest:()=>({dataset})}});
         await new Promise(resolve=>setImmediate(resolve));
     }
+    await tap("nature");
+    assert.match(get("content").innerHTML,/3 trips left/);
+    assert.doesNotMatch(get("content").innerHTML,/7 trips left|Aye-aye/);
     await tap("story");
     assert.match(get("content").innerHTML,/Rescue Pip/);
     await tap("nextQuest");
@@ -128,6 +131,7 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     assert.doesNotMatch(get("content").innerHTML,/Open parcel/);
     await tap("presents");
     assert.match(get("content").innerHTML,/Tap to unwrap/);
+    assert.doesNotMatch(get("content").innerHTML,/Open all|Golden seed|Star bait|Treasure map/);
     await tap("unwrap");
     assert.match(get("content").innerHTML,/Golden seed!/);
     assert.doesNotMatch(get("content").innerHTML,/undefined/);

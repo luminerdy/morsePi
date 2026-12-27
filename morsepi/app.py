@@ -4744,13 +4744,13 @@ def touch_island():
             return jsonify(message=str(error)), 400
     public_state = {key: value for key, value in state.items() if key != "bag"}
     view = dict(state=public_state, student=student, unlimited=unlimited, day=daily["date"], completed=daily["completed"],
-                surprises=island_rewards.surprises(state),
-                nature=island_nature.journal(state),
+                surprises=int(state["gift_day"] < daily["date"] and island_rewards.surprises(state)>0),
+                nature=island_nature.journal(state, daily["date"]),
                 lights=island.lights(state), beacon_code=[island.MORSE_CODE[c] for c in island.BEACON_WORD],
                 clues=[island.clue(state, i, letters) for i in range(4)],
                 codes={letter: island.MORSE_CODE[letter] for letter in letters}, message=note)
     if earned is not None:
-        view["rewards"] = dict(**activity, gift=island_rewards.parcel(state["mail"], earned))
+        view["rewards"] = dict(**activity, gift=island_rewards.parcel(state["mail"], earned, daily["date"]))
     if request.method == "POST":
         return jsonify(view)
     return render_template("touch_island.html", view=view, friends=island.FRIENDS, relics=island.RELICS,
@@ -4778,7 +4778,7 @@ def touch_daily():
     earned, activity = island_practice_mail(practice_letters, daily["date"])
     try:
         paid = island.load(student_data_path(g.current_student["id"], "island.json"))["mail"]
-        gift = island_rewards.parcel(paid, earned)
+        gift = island_rewards.parcel(paid, earned, daily["date"])
     except StorageCorruption:
         # An island needing recovery must not lock a learner out of Daily.
         gift = {"coins": 0, "trips": 0}
