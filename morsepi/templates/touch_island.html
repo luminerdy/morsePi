@@ -6,7 +6,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Pappy’s Telegraph Adventures</title>
 <link rel="stylesheet" href="/static/touch.css?v=20261219-messages-2">
-<link rel="stylesheet" href="/static/island.css?v=7">
+<link rel="stylesheet" href="/static/island.css?v=8">
 </head>
 <body class="touch-ui">
 <main id="island" data-view='{{ view|tojson }}' data-catalog='{{ [friends,relics,places,costs,roofs]|tojson }}'
@@ -75,11 +75,12 @@
 <path d="M12 11L28 1L44 11Z" fill="#ff8660" stroke="#522d39" stroke-width="2"/></svg>
 <span id="goal"></span></button>
 </section>
-<footer><button data-panel="book">Field book</button><button data-panel="market">Market & bakery</button><button id="hint" data-panel="garden"></button></footer>
+<footer><button id="fieldBook" data-panel="book">Field book</button><button data-panel="market">Market & bakery</button><button id="hint" data-panel="garden"></button></footer>
 <dialog id="panel"><div id="content"></div><button id="close" aria-label="Back to island">×</button></dialog>
 </main>
 <script src="/static/app.js?v=20261219-messages-2"></script>
 <script src="/static/island-scenes.js?v=5"></script>
 <script src="/static/island-story.js?v=2"></script>
-<script src="/static/island.js?v=8"></script>
+<script src="/static/island-nature.js?v=1"></script>
+<script src="/static/island.js?v=9"></script>
 </body></html>

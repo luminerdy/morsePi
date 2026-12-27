@@ -6,6 +6,9 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Discover eight real plants and animals on Morse trips. Open the Nature
+  journal in the Field book for illustrated questions and offline clues.
+
 - Unwrap gifts from island friends after practice mail and Daily supply drops.
   Golden seeds, star bait and treasure maps give bonuses during play.
 

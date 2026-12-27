@@ -107,3 +107,21 @@ p{max-width:550px;font-size:17px}
 #panel:has(.prize){padding:14px 18px}
 @keyframes unwrap{0%{transform:scale(.4) rotate(-6deg)}70%{transform:scale(1.07)}}
 @media(prefers-reduced-motion:reduce){.parcel svg,.unwrapped{animation:none}}
+.natureGrid{display:grid;grid-template-columns:repeat(4,140px);gap:8px}
+.natureGrid button,.hiddenFind{font-size:14px;border-radius:14px;padding:6px;min-height:110px}
+.natureGrid .studied{background:#ffd15f;color:#583218}
+.hiddenFind{background:#e3ddc0;display:grid;place-content:center;gap:8px;font-size:32px;color:#6b5c45}
+.hiddenFind span{font-size:15px}
+.plate{display:block;width:108px;margin:0 auto 3px}
+.specimen{display:flex;align-items:center;gap:17px;text-align:left;width:575px}
+.specimen .plate{width:189px;flex:none}
+.specimen small{font-size:14px}
+.specimen p{margin:4px 0 7px;font-size:16px}
+.specimen button{font-size:16px}
+.lookup{font-size:14px;color:#765128}
+#content:has(.specimen,.natureGrid,.album){gap:9px}
+#panel:has(.specimen,.natureGrid,.album){padding:15px}
+#content:has(.specimen,.natureGrid,.album) #notice{font-size:15px;max-width:580px;color:#265b54}
+#content:has(.specimen) #notice:empty{display:none}
+#content:has(.specimen){gap:7px}
+#content:has(.specimen) .inventory{font-size:15px}

@@ -43,6 +43,8 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     Object.assign(state,{due:[0,0,0],snack_at:0,berries:0});
     const view = {state, codes:{A:".-"}, clues:["A"],day:"today",student:"test",lights:[false,false,false,false]};
     state.mail={letters:"",days:[]};
+    state.stars=[];
+    view.nature=[{left:1,name:"Aye-aye",options:["Tail","Finger","Nose"],fact:"Taps wood",signal:".-",clue:"Middle finger",question:"What taps?"}];
     Object.assign(state,{star:0,gold:0,maps:0});
     view.rewards={today:5,next:5,review:0,gift:{coins:4,letters:"A",days:1,returns:0,trips:1,blocks:1}};
     root.dataset.view=JSON.stringify(view);
@@ -50,13 +52,17 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     let requests=0;
     let finale=false;
     let tick;
-    vm.runInNewContext(["island-story","island-scenes","island"].map(name=>fs.readFileSync("morsepi/static/"+name+".js","utf8")).join("\n"), {
+    vm.runInNewContext(["island-story","island-scenes","island-nature","island"].map(name=>fs.readFileSync("morsepi/static/"+name+".js","utf8")).join("\n"), {
         setInterval(fn){ tick=fn; },
         document:{body:{},getElementById:get,querySelector:()=>({content:"test"})},
         MutationObserver:class {observe(){}}, clearTimeout, AbortSignal,
         fetch:async (url, options)=>{
             assert.equal(url,"/touch/island");
             const body=JSON.parse(options.body);
+            if (body.action==="nature") {
+                assert.equal(body.answer,1);
+                return {ok:true,json:async()=>({...view,state:{...state,revision:2,energy:2,buddy:0,finds:[1,0,0,0],stars:[0]}})};
+            }
             if (body.action==="mail") {
                 return {ok:true,json:async()=>({...view,surprises:1,state:{...state,mail:{letters:"A",days:["today"]}},
                     rewards:{...view.rewards,gift:{letters:"",days:0,returns:0,trips:0,blocks:0,coins:0}}})};
@@ -70,11 +76,12 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
             assert.equal(body.revision,0);
             assert.equal(body.answer,requests++ ? ".-" : ".");
             if(requests===1) return {ok:false,json:async()=>({message:"Try again"})};
+            view.nature[0].left=0;
             return {ok:true,json:async()=>({...view,message:"Rescued Pip!",state:{...state,revision:1,energy:2,buddy:0,finds:[1,0,0,0]}})};
         }
     });
-    async function tap(action) {
-        const dataset=action==="map"?{place:"0"}:{action,choice:"0"};
+    async function tap(action,choice="0") {
+        const dataset=action==="map"?{place:"0"}:{action,choice};
         root.listeners.click({target:{closest:()=>({dataset})}});
         await new Promise(resolve=>setImmediate(resolve));
     }
@@ -89,6 +96,15 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     await tap("dot"); await tap("dash"); await tap("explore");
     assert.equal(get("energy").textContent,"2 trips");
     assert.match(get("content").innerHTML,/Rescued Pip/);
+    assert.match(get("content").innerHTML,/New discovery · Aye-aye/);
+    await tap("nature");
+    assert.match(get("content").innerHTML,/Aye-aye/);
+    await tap("species");
+    assert.match(get("content").innerHTML,/Taps wood/);
+    await tap("readNature");
+    assert.match(get("content").innerHTML,/Middle finger/);
+    await tap("identify","1");
+    assert.match(get("content").innerHTML,/★ Aye-aye/);
     await tap("book");
     assert.match(get("content").innerHTML,/data-action="buddy"/);
     tick();

@@ -47,7 +47,7 @@ from morsepi.messaging.message_sync import AwsCliObjectStore, load_family_learni
 from morsepi.learning.practice_attempts import append_practice_attempt, normalize_timing_events, rounded_ms, set_attempts_path, timing_summary
 from morsepi.learning.rhythm_coach import rhythm_coach
 from morsepi.learning.read_choices import read_choices
-from morsepi.learning import island, island_rewards
+from morsepi.learning import island, island_nature, island_rewards
 from morsepi.learning.practice_progress import all_mode_details, choose_next_letter, load_progress, mode_score, overall_score, progress_summary, record_attempt, save_progress, set_progress_path
 import morsepi.students.student_profiles as student_profile_store
 
@@ -4745,6 +4745,7 @@ def touch_island():
     public_state = {key: value for key, value in state.items() if key != "bag"}
     view = dict(state=public_state, student=student, unlimited=unlimited, day=daily["date"], completed=daily["completed"],
                 surprises=island_rewards.surprises(state),
+                nature=island_nature.journal(state),
                 lights=island.lights(state), beacon_code=[island.MORSE_CODE[c] for c in island.BEACON_WORD],
                 clues=[island.clue(state, i, letters) for i in range(4)],
                 codes={letter: island.MORSE_CODE[letter] for letter in letters}, message=note)

@@ -33,6 +33,29 @@
         <path d="M26 36L17 14L26 4L35 14Z" fill="#fff9dc" opacity=".56"/>
         <path d="M10 11L15 6H21" stroke="white" stroke-width="3" fill="none"/></svg>`;
     const state = () => view.state;
+    const natureDue=()=>view.nature.some((c,i)=>!c.left&&!state().stars.includes(i));
+    function natureBook(){
+        const stars=state().stars;
+        const cards=view.nature.map((c,i)=>c.left?
+            `<div class="hiddenFind">?<span>${quantity(c.left,"trip")} left</span></div>`:
+            button(naturePlate(i)+(stars.includes(i)?"★ ":"")+c.name,"species",i,stars.includes(i)?"studied":"")).join("");
+        show(stars.length===view.nature.length?"Island Naturalist!":"Nature journal · "+stars.length+"/"+view.nature.length+" stars",
+            '<div class="natureGrid">'+cards+'</div>'+
+            row(button("Friends","book"),button("Treasures","relics"),button("Next quest","story",0,"accent")));
+        note("Morse trips reveal new pages. Answer a question to earn a star.");
+    }
+    function species(i,notes=false){
+        const c=view.nature[i], won=state().stars.includes(i);
+        const text=notes||won?c.clue:c.fact;
+        const buttons=c.options.map((option,n)=>button(option,"identify",i*3+n)).join("");
+        const sound=button("Listen · "+c.name[0]+"  "+marks(c.signal).split("").join(" "),"animalSound",i);
+        show((won?"★ ":"")+c.name,
+            '<div class="specimen">'+naturePlate(i)+'<div><small>'+c.place+'</small><p>'+text+'</p>'+sound+'</div></div>'+
+            '<p>'+(won?"★ "+c.solution:c.question)+'</p>'+
+            (won?'<p class="inventory">'+c.fact+'</p>':'<div class="row answers">'+buttons+'</div>')+
+            '<p class="lookup">Look up “'+c.search+'” · '+c.source+'</p>'+
+            row(button("Nature journal","nature"),won?"":button(notes?"Back to fact":"Field notes","readNature",i+(notes?view.nature.length:0),"accent")));
+    }
     const parcelArt = `<svg viewBox="0 0 120 106" aria-hidden="true">
         <ellipse cx="60" cy="97" rx="50" ry="7" fill="#b87d41" opacity=".3"/>
         <g stroke="#75344b" stroke-width="4" stroke-linejoin="round">
@@ -146,6 +169,7 @@
         el("mail").textContent=hasMail()?"Mail!":"Mail";
         el("mail").classList.toggle("ready",!!hasMail());
         el("gifts").innerHTML=parcelArt+(view.surprises?"×"+view.surprises:"Gifts");
+        el("fieldBook").textContent=natureDue()?"Field book ★":"Field book";
         care(true);
     }
     function care(redraw=false) {
@@ -241,7 +265,8 @@
             show((pets?"Friends":"Treasures")+" · "+list.filter((_,i)=>found(i)).length+"/12",
                 '<div class="album">'+list.map((item,i)=> !found(i) ? `<span>${places[Math.floor(i/3)]}<br>?</span>` :
                     pets ? button(pet(i)+item,"buddy",i) : `<div>${gem(i)}${item}</div>`).join("")+"</div>"+
-                row(pets?"Tap a friend to move them in.":"Each trip reveals a new find.",button(pets?"Treasures":"Friends",pets?"relics":"book")));
+                row(button("Nature"+(natureDue()?" ★":""),"nature",0,"accent"),button(pets?"Treasures":"Friends",pets?"relics":"book")));
+            note(pets?"Tap a friend to move them in.":"Explore to find more treasures.");
         }
     }
     function explore(i) {
@@ -306,6 +331,16 @@
     }
     async function action(name,i) {
         if (busy) return;
+        if (name==="nature") return natureBook();
+        if (name==="species") return species(i);
+        if (name==="readNature") return species(i%view.nature.length,i<view.nature.length);
+        if (name==="animalSound") return listen(0,view.nature[i].signal);
+        let selection;
+        if (name==="identify") {
+            selection=i%3;
+            i=Math.floor(i/3);
+            name="nature";
+        }
         if (name==="story") return journal();
         if (name==="rules") return rules();
         if (name==="inbox") return mailbox();
@@ -360,10 +395,17 @@
             const before=view.lights;
             const rewards=view.rewards;
             const oldState=state();
+            const oldPages=view.nature;
             view = await post("/touch/island",{action:name==="check"?"explore":name,choice:i,
-                answer:name==="check"?"key":name==="beacon"?[...sent,typed].join(" "):typed,student:view.student,revision:state().revision,day:view.day});
+                answer:selection??(name==="check"?"key":name==="beacon"?[...sent,typed].join(" "):typed),student:view.student,revision:state().revision,day:view.day});
             view.rewards ??= rewards;
             draw();
+            if (name==="nature") {
+                species(i);
+                return note(view.message);
+            }
+            const page=view.nature.findIndex((c,j)=>!c.left&&oldPages[j].left);
+            const discovery=page<0?"":button("New discovery · "+view.nature[page].name,"species",page,"accent");
             if (name==="unwrap") return presents(oldState);
             if (name==="claim") {
                 show("Daily delivery",'<p>'+view.message+'</p>'+button(parcelArt+"Tap to unwrap","unwrap",0,"parcel"));
@@ -381,7 +423,7 @@
             const lit=view.lights.findIndex((value,index)=>value&&!before[index]);
             if (lit>=0) {
                 show("A light shines!",'<div class="star">★</div><p>'+view.message+'</p><p>'+places[lit]+' shines through the fog. '+quest().count+' of 4 lights are on!</p>'+
-                    row(button("Next chapter","story",0,"accent"),button("Back to island","back")));
+                    discovery+row(button("Next chapter","story",0,"accent"),button("Back to island","back")));
                 return;
             }
             if (["rake","plant","water","pick"].includes(name)) screen("garden");
@@ -391,7 +433,7 @@
             else {
                 const rescue = ["check","explore"].includes(name) && previous<6 && previous%2===0;
                 show(rescue?"A new friend!":"Island news",(rescue?pet(state().buddy):"")+
-                    "<p>"+view.message+"</p>"+row(button("Back to island","back"),button("Quest · "+quest().label,"story",0,"accent")));
+                    "<p>"+view.message+"</p>"+discovery+row(button("Back to island","back"),button("Quest · "+quest().label,"story",0,"accent")));
                 return;
             }
             note(view.message);

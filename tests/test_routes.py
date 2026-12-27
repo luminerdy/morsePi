@@ -44,6 +44,31 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_island_nature(self):
+        path = self.student_file("pappy", "island.json")
+        def guess(index, answer, status):
+            data = dict(student="pappy", day=app_module.today_key(), action="nature",
+                        revision=app_module.island.load(path)["revision"], choice=index, answer=answer)
+            response = self.client.post("/touch/island", json=data)
+            self.assertEqual(response.status_code, status, response.text)
+            return response.get_json()
+        guess(0,1,400)
+        state = app_module.island.load(path)
+        del state["stars"]
+        state.update(finds=[6,6,6,2],energy=0,open=4)
+        app_module.atomic_write_json(path,state)
+        guess(-1,1,400)
+        guess(0,True,400)
+        guess(0,0,400)
+        for i,answer in enumerate([1,2,0,1,2,0,2,1]):
+            result = guess(i,answer,200)
+            self.assertNotIn("answer", result["nature"][i])
+            self.assertEqual(result["nature"][i]["left"],0)
+            guess(i,answer,400)
+        saved=app_module.island.load(path)
+        self.assertEqual(saved["stars"],list(range(8)))
+        self.assertEqual((saved["coins"],saved["energy"],saved["revision"]),(40,0,8))
+
     @patch.object(app_module.island, "time", return_value=1000)
     def test_island_surprises(self, clock):
         island = app_module.island

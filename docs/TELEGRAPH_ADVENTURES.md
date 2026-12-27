@@ -48,6 +48,29 @@ order. Each prize works automatically.
 Seed and bait totals include the special supplies. Unopened presents and unused
 items stay on this student's island.
 
+## Nature journal
+
+Tap **Field book → Nature**. New pages appear after 1, 2, 4, 6, 9, 12, 16
+and 20 successful Morse trips, including past trips and repeat visits.
+Listen to the first letter of the name, then investigate the question.
+Look up the suggested phrase with a grown-up, or tap **Field notes** for a
+clue right on the Pi. No internet or trips are needed to answer.
+Each solved page earns one star and five coins once. Collect all eight to
+become an Island Naturalist.
+
+### Family reading list
+
+| Discovery | Where to investigate |
+|---|---|
+| Aye-aye | [Duke Lemur Center](https://lemur.duke.edu/islandofevolution/) |
+| Living stones | [University of Wisconsin Extension](https://hort.extension.wisc.edu/articles/living-stones-lithops/) |
+| Leafy seadragon | [Australian Museum](https://australian.museum/learn/animals/fishes/leafy-seadragon-phycodurus-eques/) |
+| Sensitive plant | [Kew Science](https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A313242-2/general-information) |
+| Axolotl | [San Diego Zoo](https://animals.sandiegozoo.org/animals/axolotl) |
+| Titan arum | [United States Botanic Garden](https://www.usbg.gov/2021-corpse-flower) |
+| Okapi | [San Diego Zoo](https://animals.sandiegozoo.org/animals/okapi) |
+| Welwitschia | [Royal Botanic Gardens, Kew](https://www.kew.org/plants/welwitschia-mirabilis) |
+
 ## Island activities
 
 - **Rescue a friend.** Copy the signal with the dot and dash buttons, then tap

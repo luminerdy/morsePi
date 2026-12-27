@@ -1,7 +1,7 @@
 """One saved island per local student. Routes hold the station transaction."""
 from time import time
 
-from morsepi.learning import island_rewards
+from morsepi.learning import island_nature, island_rewards
 from morsepi.morse.codec import MORSE_CODE
 from morsepi.storage.durable_storage import atomic_write_json, read_json, StorageCorruption
 
@@ -48,6 +48,7 @@ def load(path):
     state.setdefault("caught", bool(state.get("fish")))
     state.setdefault("beacon", False)
     state.setdefault("mail", island_rewards.empty())
+    state.setdefault("stars", [])
     state.setdefault("daily_boxes", int(bool(state.get("bonus"))))
     state.setdefault("bag", [])
     state.setdefault("gold_beds", [False]*3)
@@ -57,6 +58,9 @@ def load(path):
                  ("revision", "coins", "energy", "berries", "fish", "seeds", "bait"))
              and isinstance(state.get("bonus"), str)
              and island_rewards.valid(state["mail"])
+             and isinstance(state["stars"], list)
+             and all(type(i) is int and i in range(len(island_nature.CARDS)) for i in state["stars"])
+             and len(set(state["stars"])) == len(state["stars"])
              and all(type(state[k]) is int and state[k] >= 0
                      for k in ("daily_boxes", "opened", *island_rewards.PRIZES))
              and state["gold"] <= state["seeds"] and state["star"] <= state["bait"]
@@ -93,7 +97,9 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
             raise ValueError(f"You need {amount - state['coins']} more coins.")
         state["coins"] -= amount
 
-    if action == "mail" and earned is not None:
+    if action == "nature":
+        note = island_nature.identify(state, choice, answer)
+    elif action == "mail" and earned is not None:
         note = island_rewards.collect(state, earned)
     elif action == "unwrap" and choice in (0, 1):
         note = island_rewards.unwrap(state, bulk=choice == 1)
