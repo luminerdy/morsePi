@@ -1,6 +1,9 @@
 import json
 import tempfile
 import unittest
+from datetime import date, timedelta
+from morsepi.learning import island_stats
+from scripts.family_progress import build_family_progress
 from pathlib import Path
 
 from scripts.progress_snapshot import build_snapshot, write_snapshot
@@ -64,6 +67,35 @@ class ProgressSnapshotTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_island_windows_and_independent_home_station(self):
+        today = date.today()
+        for age in (0, 6, 7, 13, 14, 29, 30):
+            day = (today - timedelta(days=age)).isoformat()
+            island_stats.record(self.student_dir, day, letter="N", correct=False)
+            island_stats.record(self.student_dir, day, letter="N", correct=True, activity="explore")
+        island_stats.record(self.student_dir, today.isoformat(), letter="E", correct=True)
+        island_stats.record(self.student_dir, today.isoformat(), activity="fish")
+        home = build_snapshot(self.data_dir, station_id="home")
+        stats = home["students"][0]["island"]
+        self.assertEqual(stats["week"]["prompts"], 3)
+        self.assertEqual(stats["week"]["first"], 1)
+        self.assertEqual(stats["previous"]["days"], 2)
+        self.assertEqual(stats["month"]["activities"]["fish"], 1)
+        self.assertEqual(stats["month"]["letters"]["N"]["tries"], 12)
+        visiting = {"station_id":"away", "students":[{"student_id":"astrid", "latest_activity_at":"2099-01-01"}]}
+        family = build_family_progress([home, visiting], [])["students"][0]
+        self.assertEqual(family["source_station_id"], "away")
+        self.assertEqual(family["island_station"], "home")
+        self.assertEqual(family["island"], stats)
+
+    def test_damaged_stats_do_not_block_snapshots_or_overwrite_data(self):
+        path = self.student_dir / island_stats.FILE
+        path.write_text("broken", encoding="utf-8")
+        with self.assertLogs(island_stats.__name__, level="WARNING"):
+            island_stats.record(self.student_dir, date.today().isoformat(), activity="fish")
+            self.assertEqual(build_snapshot(self.data_dir)["students"][0]["island"], {})
+        self.assertEqual(path.read_text(encoding="utf-8"), "broken")
 
     def test_build_snapshot_summarizes_students_without_guest(self):
         snapshot = build_snapshot(

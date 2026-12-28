@@ -44,6 +44,392 @@ if app_module is not None:
 
 @unittest.skipIf(app_module is None, f"app dependencies unavailable: {IMPORT_ERROR}")
 class RouteRenderTests(unittest.TestCase):
+    def test_island_backlog(self):
+        from datetime import date, timedelta
+        rewards = app_module.island_rewards
+        start = date(2026, 1, 1)
+        days = [(start + timedelta(days=n)).isoformat() for n in range(38)]
+        history = dict(letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ", blocks=633,
+                       days=days[:24], returns=days[:6])
+        path = self.student_file("pappy","island.json")
+        state = app_module.island.load(path)
+        for day in days:
+            parcel = rewards.parcel(state["mail"], history, day)
+            self.assertLessEqual(parcel["coins"], 33)
+            self.assertLessEqual(parcel["trips"], 3)
+            self.assertLessEqual(len(parcel["letters"]), 1)
+            if parcel["trips"] or parcel["coins"]:
+                rewards.collect(state, history, day)
+                with self.assertRaises(ValueError):
+                    rewards.collect(state, history, day)
+            rewards.unwrap(state, day)
+            with self.assertRaises(ValueError):
+                rewards.unwrap(state, day)
+        self.assertEqual((state["coins"],state["energy"]-3,state["opened"]),(771,36,38))
+        self.assertEqual(state["mail"]["letters"],history["letters"])
+        self.assertFalse(rewards.parcel(state["mail"],history,days[-1])["saved"])
+
+    def test_island_pace(self):
+        path = self.student_file("pappy","island.json")
+        island = app_module.island
+        state = island.load(path)
+        def trip(day):
+            island.act(path,state,"explore",0,["E"],{"date":day},".",unlimited=True)
+            return island.load(path)
+        first = "2026-01-01"
+        for _ in range(2):
+            state = trip(first)
+            self.assertEqual(state["pages"],0)
+        state = trip(first)
+        self.assertEqual(state["pages"],1)
+        for _ in range(10):
+            state = trip(first)
+        journal = app_module.island_nature.journal(state,first)
+        self.assertEqual(state["pages"],1)
+        self.assertTrue(journal[1]["tomorrow"])
+        self.assertNotIn("name",journal[1])
+        state = trip("2026-01-02")
+        self.assertEqual(state["pages"],2)
+        state = trip("2026-01-03")
+        self.assertEqual(state["pages"],3)
+        state = trip("2026-01-04")
+        self.assertEqual(state["pages"],3)
+        self.assertEqual(state["energy"],3)
+
+    def test_island_nature(self):
+        path = self.student_file("pappy", "island.json")
+        def guess(index, answer, status):
+            data = dict(student="pappy", day=app_module.today_key(), action="nature",
+                        revision=app_module.island.load(path)["revision"], choice=index, answer=answer)
+            response = self.client.post("/touch/island", json=data)
+            self.assertEqual(response.status_code, status, response.text)
+            return response.get_json()
+        guess(0,1,400)
+        state = app_module.island.load(path)
+        del state["stars"]
+        del state["pages"]
+        state.update(finds=[6,6,6,2],energy=0,open=4)
+        app_module.atomic_write_json(path,state)
+        guess(-1,1,400)
+        guess(0,True,400)
+        guess(0,0,400)
+        for i,answer in enumerate([1,2,0,1,2,0,2,1]):
+            result = guess(i,answer,200)
+            self.assertNotIn("answer", result["nature"][i])
+            self.assertEqual(result["nature"][i]["left"],0)
+            guess(i,answer,400)
+        saved=app_module.island.load(path)
+        self.assertEqual(saved["stars"],list(range(8)))
+        self.assertEqual((saved["coins"],saved["energy"],saved["revision"]),(40,0,8))
+
+    @patch.object(app_module.island, "time", return_value=1000)
+    def test_island_surprises(self, clock):
+        island = app_module.island
+        path = self.student_file("pappy", "island.json")
+        old = island.load(path)
+        for key in ("bag", "daily_boxes", "opened", "gold", "maps", "star", "gold_beds"):
+            del old[key]
+        old["mail"].update(days=["2025-01-01"], returns=["2025-01-01"], letters="ETA")
+        app_module.atomic_write_json(path, old)
+        def unwrap(revision, choice, status, day="2026-01-01"):
+            with patch.object(app_module,"daily_mission_summary",return_value=dict(date=day,completed=False)):
+                response = self.client.post("/touch/island", json=dict(student="pappy", day=day,
+                                            revision=revision, action="unwrap", choice=choice, surprises=100))
+            self.assertEqual(response.status_code, status, response.text)
+            return response.get_json()
+        first = unwrap(0,0,200)
+        self.assertEqual(first["surprises"], 0)
+        self.assertEqual(app_module.island_rewards.surprises(island.load(path)),2)
+        self.assertNotIn("bag", first["state"])
+        unwrap(0,0,409)
+        unwrap(1,0,400)
+        unwrap(1,1,400,"2026-01-02")
+        unwrap(1,0,200,"2026-01-02")
+        unwrap(2,0,200,"2026-01-03")
+        unwrap(3,0,400,"2026-01-04")
+        state = island.load(path)
+        self.assertEqual([state[k] for k in ("star","gold","maps")], [1,1,1])
+        def act(action, answer=""):
+            island.act(path, state, action, 0, ["E"], {"date":"2026-01-04"}, answer)
+        act("fish")
+        self.assertEqual((state["bait"],state["fish"],state["star"]), (4,2,0))
+        with self.assertRaises(ValueError):
+            act("explore","-")
+        self.assertEqual(state["maps"], 1)
+        act("explore",".")
+        self.assertEqual((state["coins"],state["maps"]), (20,0))
+        act("rake")
+        act("plant")
+        state = island.load(path)
+        self.assertEqual(state["gold_beds"], [True,False,False])
+        act("water")
+        clock.return_value += 60
+        act("water")
+        clock.return_value += 120
+        act("pick")
+        self.assertEqual((state["berries"],state["seeds"],state["gold"]), (4,3,0))
+        self.assertFalse(any(state["gold_beds"]))
+
+    def test_island_mail(self):
+        path = self.student_file("pappy", "practice_attempts.jsonl")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        def record(day, count, mode="warmup"):
+            with path.open("a", encoding="utf8") as stream:
+                for i in range(count):
+                    stream.write(json.dumps(dict(timestamp=f"2025-01-{day:02d}T12:00:{i:02d}",
+                                                 mode=mode, target="E", correct=False))+"\n")
+        def collect(revision, status, student="pappy"):
+            result = self.client.post("/touch/island", json=dict(
+                student=student, revision=revision, action="mail", choice=0,
+                day=app_module.today_key(), coins=9999, earned={"blocks":9999}))
+            self.assertEqual(result.status_code, status, result.text)
+            return result.get_json()
+        collect(0, 400)
+        record(1, 5, "send")
+        record(4, 6)
+        record(5, 4)
+        self.assertIn("Island mail is ready!", self.client.get("/touch/daily").text)
+        collect(0, 409, "astrid")
+        state = collect(0, 200)["state"]
+        self.assertEqual((state["coins"], state["energy"], state["seeds"], state["bait"]), (13, 6, 4, 5))
+        self.assertEqual(state["mail"]["returns"], ["2025-01-04"])
+        self.assertEqual(state["mail"]["letters"], "")
+        collect(0, 409)
+        collect(1, 400)
+        record(5, 1)
+        collect(1, 400)
+        self.assertNotIn("Island mail is ready!", self.client.get("/touch/daily").text)
+        self.assertFalse(self.student_file("astrid", "island.json").exists())
+        self.client.set_cookie("morse_student_id", "astrid")
+        collect(0, 400, "astrid")
+
+    def test_island_history(self):
+        rewards = app_module.island_rewards
+        def history(active, stamps, dates=()):
+            return rewards.earned([{"timestamp":d} for d in dates], stamps, active, "ETANIM",
+                                  "2026-01-10", app_module.parse_attempt_time, 3, 10)
+        partial, activity = history("ETANIM", {"E":{"send":{"correct":3},"listen":{"correct":2}}},
+                                    ["2026-01-01"]*2 + ["2026-01-04"]*9 + ["bad","2027-01-01"])
+        self.assertEqual(partial["letters"], "E")
+        self.assertEqual(activity["review"], 10)
+        self.assertEqual(partial["blocks"], 2)
+        past, activity = history("ETANIMSO", {}, ["2026-01-07"] + ["2026-01-10"]*9)
+        self.assertEqual(activity["review"], 1)
+        state = app_module.island.load(self.student_file("pappy","island.json"))
+        rewards.collect(state, partial, "2026-01-01")
+        self.assertTrue(rewards.parcel(state["mail"], past, "2026-01-01")["saved"])
+        for day in range(2,9):
+            rewards.collect(state, past, f"2026-01-0{day}")
+        self.assertEqual(state["coins"], 26)
+        self.assertEqual(rewards.parcel(state["mail"], partial,"2026-01-09")["coins"], 0)
+        legacy = {"E":{"send":{"attempts":25, "correct":4}}}
+        older, _ = history("ETANIM", legacy, ["2026-01-01"]*10)
+        self.assertEqual(older["blocks"], 5)
+        self.assertEqual(older["letters"], "")
+
+    def island_key(self, signal):
+        # Simulate the key buffer left by the GPIO callbacks.
+        with app_module.key_lock:
+            app_module.current_letter = signal
+
+    def train_island(self, student, letters):
+        app_module.atomic_write_json(self.student_file(student, "practice_progress.json"), {
+            c: {"send": {"attempts":5, "correct":5, "strength":1}} for c in letters})
+
+    def test_island_known_key_only(self):
+        island = app_module.island
+        progress = {"N":{"send":{"correct":3},"echo":{"correct":2}},
+                    "E":{"read":{"correct":20},"send":{"correct":4}},
+                    "Z":{"learn":{"correct":10}}}
+        self.assertEqual(island.known_letters(["E","N"],progress),["N"])
+        self.assertEqual(island.beacon_prompt({"beacon_sent":""},["I","N"]),("IN",0))
+        def request(**args):
+            return self.client.post("/touch/island",json=dict(day=app_module.today_key(),student="pappy",
+                revision=0,action="explore",choice=0,**args))
+        self.assertEqual(request(prepare=True).status_code,400)
+        self.train_island("pappy","N")
+        self.island_key("-.")
+        self.assertEqual(request(prepare=True).get_json(),{"target":"N"})
+        self.assertEqual(request(answer="-.").status_code,400)
+        self.assertEqual(request(answer="key").status_code,400)
+        self.island_key(".")
+        self.assertEqual(request(answer="key").status_code,400)
+        self.assertEqual(app_module.get_current_key_morse(),"")
+        self.island_key("-.")
+        result=request(answer="key").get_json()
+        self.assertEqual(result["state"]["energy"],2)
+        self.assertNotIn("codes",result)
+        self.assertNotIn("beacon_code",result)
+        stats = app_module.island_stats.summary(self.student_file("pappy", "island.json").parent)
+        self.assertEqual(stats["week"]["letters"]["N"], {"days":1,"first":0,"correct":1,"tries":2})
+        self.assertEqual(stats["week"]["activities"]["explore"], 1)
+        self.assertFalse(self.student_file("astrid", "island_stats.json").exists())
+        self.assertEqual(app_module.get_current_key_morse(),"")
+        app_module.clear_key_state()
+
+    @patch.object(app_module,"get_unlocked_practice_letters",return_value=list("HOME"))
+    def test_island_lighthouse(self, active):
+        self.train_island("pappy","HOME")
+        path = self.student_file("pappy", "island.json")
+        state = app_module.island.load(path)
+        state.update(finds=[6, 7, 6, 6], open=4, buddy=0, berries=1)
+        app_module.atomic_write_json(path, state)
+        def send(action, answer="", status=200, prepare=False):
+            response = self.client.post("/touch/island", json=dict(
+                action=action, choice=0, student="pappy", answer=answer, prepare=prepare,
+                day=app_module.today_key(), revision=app_module.island.load(path)["revision"]))
+            self.assertEqual(response.status_code, status, response.text)
+            return response.get_json()
+        code = ".... --- -- ."
+        send("beacon", code, 400)
+        self.assertEqual(send("snack")["lights"], [True, False, True, True])
+        send("fish")
+        self.assertEqual(send("sell")["lights"], [True]*4)
+        send("beacon", ".", 400)
+        send("beacon", code, 400)
+        for index,signal in enumerate(code.split()):
+            self.assertEqual(send("beacon",prepare=True)["target"],"HOME"[index])
+            if not index:
+                self.island_key("-")
+                send("beacon","key",400)
+            self.island_key(signal)
+            result = send("beacon", "key")
+            self.assertEqual(result["state"]["beacon"],index==3)
+        self.assertTrue(result["state"]["beacon"])
+        self.assertNotIn("beacon_code",result)
+        send("beacon", code, 400)
+        self.assertEqual(app_module.island.load(path)["coins"], 59)
+
+    def test_unlimited_trips_only_for_test_station_owner(self):
+        for student, station, unlimited in (("pappy", "other", False), ("astrid", "pappy-test-station", False),
+                                             ("pappy", "pappy-test-station", True)):
+            with self.subTest(student=student, station=station), patch.object(app_module, "current_station_id", return_value=station):
+                self.client.set_cookie("morse_student_id", student)
+                self.train_island(student,"E")
+                path = self.student_file(student, "island.json")
+                state = app_module.island.load(path)
+                state["energy"] = 0
+                app_module.atomic_write_json(path, state)
+                payload = dict(student=student, day=app_module.today_key(), revision=0, choice=0,
+                               action="explore", answer="key", unlimited=True)
+                self.client.post("/touch/island", json={**payload,"prepare":True})
+                self.island_key(".")
+                response = self.client.post("/touch/island", json=payload)
+                self.assertEqual(response.status_code, 200 if unlimited else 400)
+                saved = app_module.island.load(path)
+                self.assertEqual(saved["energy"], 0)
+                self.assertEqual(saved["finds"][0], int(unlimited))
+                if unlimited:
+                    self.assertTrue(response.get_json()["unlimited"])
+
+    def test_island_rescue_and_daily_claim(self):
+        self.train_island("pappy","ET")
+        page = self.client.get("/touch/island")
+        self.assertIn("Daisy Meadow", page.text)
+        self.assertIn("/touch/island", self.client.get("/touch/daily").text)
+        payload = dict(student="pappy", revision=0, day=app_module.today_key(), choice=0)
+        def act(action, **extra):
+            return self.client.post("/touch/island", json={**payload, "action": action, **extra})
+        self.assertEqual(act("claim").status_code, 400)
+        self.assertEqual(act("explore", answer="-----").status_code, 400)
+        self.assertEqual(act("explore", choice=3, answer=".").status_code, 400)
+        self.assertEqual(act("explore",prepare=True).get_json()["target"],"E")
+        self.island_key(".")
+        result = act("explore", answer="key").get_json()
+        self.assertEqual(result["state"]["buddy"], 0)
+        self.assertEqual(result["state"]["energy"], 2)
+        self.assertEqual(act("explore", answer=".").status_code, 409)
+        payload["revision"] = 1
+        self.assertEqual(act("fish", student="astrid").status_code, 409)
+        self.assertEqual(act("explore",prepare=True).get_json()["target"],"T")
+        self.assertEqual(act("explore",answer="-").status_code,400)
+        self.island_key("-")
+        treasure = act("explore", answer="key").get_json()
+        self.assertEqual(treasure["state"]["finds"], [2, 0, 0, 0])
+        self.assertIn("Sun coin", treasure["message"])
+        payload["revision"] = 2
+        with patch.object(app_module, "daily_mission_summary", return_value=dict(date=payload["day"], completed=True)):
+            claim = act("claim").get_json()
+            self.assertEqual(claim["state"]["energy"], 7)
+            self.assertEqual(claim["surprises"], 1)
+            self.assertEqual(claim["state"]["coins"], 120)
+            payload["revision"] = 3
+            self.assertEqual(act("claim").status_code, 400)
+        self.assertFalse(self.student_file("astrid", "island.json").exists())
+
+    def test_island_supplies_and_old_crop(self):
+        path = self.student_file("pappy", "island.json")
+        saved = app_module.island.load(path)
+        saved.update(garden=2, coins=3)
+        del saved["seeds"], saved["bait"]
+        app_module.atomic_write_json(path, saved)
+        def act(action, status=200, bed=0):
+            revision = app_module.island.load(path)["revision"]
+            response = self.client.post("/touch/island", json=dict(action=action, choice=bed, student="pappy",
+                                         day=app_module.today_key(), revision=revision))
+            self.assertEqual(response.status_code, status, response.text)
+            return app_module.island.load(path)
+        self.assertEqual(act("plant",400)["garden"], [3,0,0])
+        self.assertEqual(act("pick")["berries"],2)
+        self.assertEqual(act("buySeeds")["seeds"],4)
+        self.assertEqual(act("buyBait")["bait"],5)
+        self.assertEqual(act("buySeeds",400)["coins"],0)
+        saved = act("rake",bed=2)
+        saved.update(seeds=0,bait=0)
+        app_module.atomic_write_json(path,saved)
+        self.assertEqual(act("plant",400,2)["garden"],[0,0,1])
+        self.assertEqual(act("fish",400)["fish"],0)
+        self.assertEqual(act("forage")["bait"],1)
+        self.assertEqual(act("forage",400)["bait"],1)
+        self.assertEqual(act("fish")["bait"],0)
+
+    @patch.object(app_module.island, "time")
+    def test_island_harvest_trade_and_decorate(self, clock):
+        for revision, action in enumerate(["rake", "plant", "water", "water", "pick", "bake", "fish", "sell", "fish", "sell", "fish", "sell", "fish", "sell", "roof"]):
+            clock.return_value = 1000 + (0 if revision < 3 else 60 if revision == 3 else 180)
+            response = self.client.post("/touch/island", json=dict(action=action, choice=1, student="pappy",
+                                         day=app_module.today_key(), revision=revision))
+            self.assertEqual(response.status_code, 200, response.text)
+        saved = json.loads(self.student_file("pappy", "island.json").read_text())
+        self.assertEqual((saved["coins"], saved["roof"], saved["berries"], saved["fish"]), (2, 1, 0, 0))
+        self.assertEqual(saved["energy"], 3)
+
+    @patch.object(app_module.island, "time", return_value=1000)
+    def test_island_care(self, clock):
+        island = app_module.island
+        path = self.student_file("pappy", "island.json")
+        state = island.load(path)
+        state.update(garden=[2, 2, 3], buddy=0)
+        def act(action, bed=0):
+            island.act(path, state, action, bed, [], {}, "")
+        act("water")
+        clock.return_value = 1059
+        act("water", 1)
+        with self.assertRaises(ValueError):
+            act("water")
+        clock.return_value = 1060
+        state = island.load(path)
+        self.assertEqual(state["garden"], [5, 4, 3])
+        act("water")
+        clock.return_value = 1179
+        with self.assertRaises(ValueError):
+            act("pick")
+        clock.return_value = 1180
+        state = island.load(path)
+        self.assertEqual(state["garden"], [3, 5, 3])
+        clock.return_value += 86400
+        state = island.load(path)
+        self.assertEqual(state["garden"], [3, 5, 3])
+        act("pick")
+        act("snack")
+        state = island.load(path)
+        self.assertEqual((state["berries"], state["hearts"], state["coins"]), (1, 1, 5))
+        with self.assertRaises(ValueError):
+            act("snack")
+        clock.return_value += 600
+        act("snack")
+        self.assertEqual(state["hearts"], 2)
+
     def test_browser_repair_requires_admin_and_uses_fixed_service(self):
         with patch.object(app_module, "legacy_or_session_admin_authorized", return_value=False), patch.object(app_module, "run_system_command") as run:
             response = self.client.post("/touch/system/action", data={"action": "repair-browser"})
@@ -3601,6 +3987,8 @@ class RouteRenderTests(unittest.TestCase):
         self.assertFalse(self.student_file("pappy", "practice_attempts.jsonl").exists())
 
     def test_admin_family_renders_latest_progress_snapshot(self):
+        directory = self.student_file("astrid", "island.json").parent
+        app_module.island_stats.record(directory, app_module.today_key(), letter="N", correct=True, activity="explore")
         app_module.FAMILY_PROGRESS_PATH.parent.mkdir(parents=True, exist_ok=True)
         app_module.FAMILY_PROGRESS_PATH.write_text(
             json.dumps({
@@ -3620,6 +4008,8 @@ class RouteRenderTests(unittest.TestCase):
                         "active_letters": ["E", "T"],
                         "bonus": {"attempts": 1},
                         "latest_activity_at": "2026-08-04T02:25:00+00:00",
+                        "island": app_module.island_stats.summary(directory),
+                        "island_station": "astrid-liara-station",
                         "learning_letters": ["S", "O"],
                         "modes": [
                             {"label": "Learn", "mastery": 80, "attempts": 10},
@@ -3643,6 +4033,8 @@ class RouteRenderTests(unittest.TestCase):
         self.assertIn("pappy-test-station", html)
         self.assertIn("Current", html)
         self.assertIn("S O", html)
+        self.assertIn("1 of 1 correct", html)
+        self.assertIn("Trips completed", html)
 
     def test_admin_family_requires_admin_session_when_configured(self):
         self.write_station_config({"admin_pin": "1234"})

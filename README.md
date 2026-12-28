@@ -29,6 +29,10 @@ effort, not just perfect scores.
   messages from family members.
 - **Keep going:** Daily Mission, warm-up, Signal Sprint, Signal Drop, and progress
   views offer different ways to practice.
+- **Explore [Telegraph Adventures](docs/TELEGRAPH_ADVENTURES.md)** to rescue friends,
+  decode treasure locks and decorate a saved island using the touchscreen or key.
+- **Earn a reward:** finish the Daily Mission and claim 100 coins and six
+  exploration trips on the island.
 - **Share a station:** separate student profiles keep practice histories apart;
   an adult PIN protects administration.
 

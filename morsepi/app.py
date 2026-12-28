@@ -47,6 +47,7 @@ from morsepi.messaging.message_sync import AwsCliObjectStore, load_family_learni
 from morsepi.learning.practice_attempts import append_practice_attempt, normalize_timing_events, rounded_ms, set_attempts_path, timing_summary
 from morsepi.learning.rhythm_coach import rhythm_coach
 from morsepi.learning.read_choices import read_choices
+from morsepi.learning import island, island_nature, island_rewards, island_stats
 from morsepi.learning.practice_progress import all_mode_details, choose_next_letter, load_progress, mode_score, overall_score, progress_summary, record_attempt, save_progress, set_progress_path
 import morsepi.students.student_profiles as student_profile_store
 
@@ -308,6 +309,7 @@ last_release_at = None
 current_letter = ""
 current_morse = ""
 current_key_events = []
+island_key_prompt = None
 
 key_tone_process = None
 
@@ -1469,15 +1471,27 @@ def get_current_key_events():
         return list(current_key_events)
 
 
-def clear_key_state():
-    global current_letter, current_morse, last_release_at, press_started_at, current_key_events
+def clear_key_state(*, island_prompt=None, consume_prompt=None):
+    global current_letter, current_morse, last_release_at, press_started_at, current_key_events, island_key_prompt
 
     with key_lock:
+        if consume_prompt is not None:
+            if island_key_prompt != consume_prompt:
+                raise ValueError("Tap Clear to start this letter on the telegraph key.")
+            if press_started_at is not None:
+                raise ValueError("Release the key before checking.")
+            signal = (current_morse + current_letter).strip()
+            if not signal:
+                raise ValueError("Send the letter on the telegraph key first.")
+        else:
+            island_key_prompt = island_prompt
         current_letter = ""
         current_morse = ""
         last_release_at = None
         press_started_at = None
         current_key_events = []
+        if consume_prompt is not None:
+            return signal
 
 
 def get_practice_mode():
@@ -4705,6 +4719,81 @@ def touch_menu():
     return render_practice_template("touch_menu.html")
 
 
+def island_practice_mail(letters, day):
+    return island_rewards.earned(load_all_effort_attempts(), load_progress(letters), letters,
+                                 starter_practice_letters, day, parse_attempt_time,
+                                 warmup_review_gap_days, warmup_review_goal)
+
+
+@app.route("/touch/island", methods=["GET", "POST"])
+def touch_island():
+    student = g.current_student["id"]
+    unlimited = student == "pappy" and current_station_id() == "pappy-test-station"
+    path = student_data_path(student, "island.json")
+    state = island.load(path)
+    daily = daily_mission_summary()
+    active = get_unlocked_practice_letters()
+    letters = island.known_letters(active, load_progress(active))
+    earned = None
+    if request.method == "GET":
+        earned, activity = island_practice_mail(active, daily["date"])
+    note = ""
+    if request.method == "POST":
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or type(data.get("choice")) is not int:
+            return jsonify(message="Invalid island action."), 400
+        if (data.get("student") != student or data.get("revision") != state["revision"]
+                or data.get("day") != daily["date"]):
+            return jsonify(message="Island changed. Reopen the island."), 409
+        answer = data.get("answer")
+        if data.get("action") == "mail":
+            earned, activity = island_practice_mail(active, daily["date"])
+        try:
+            action, choice = data.get("action"), data["choice"]
+            target = None
+            if action in ("explore", "beacon"):
+                if not letters:
+                    raise ValueError("Practice sending a letter first.")
+                if action == "explore":
+                    if choice not in range(state["open"]):
+                        raise ValueError("Choose an open trail.")
+                    target = island.clue(state, choice, letters)
+                else:
+                    if state["beacon"] or not all(island.lights(state)):
+                        raise ValueError("Check the lighthouse journal.")
+                    word, index = island.beacon_prompt(state, letters)
+                    target = word[index]
+                prompt = (student, daily["date"], state["revision"], action, choice, target)
+                if data.get("prepare") is True:
+                    clear_key_state(island_prompt=prompt)
+                    return jsonify(target=target)
+                if answer != "key":
+                    raise ValueError("Use the telegraph key to send this letter.")
+                answer = clear_key_state(consume_prompt=prompt)
+                if answer != island.MORSE_CODE[target] and (action == "beacon" or unlimited or state["energy"]):
+                    island_stats.record(path.parent, daily["date"], letter=target,
+                                        correct=False)
+            note = island.act(path, state, data.get("action"), data["choice"], letters, daily, answer,
+                              unlimited=unlimited, earned=earned)
+            activity_name = "lighthouse" if action == "beacon" and state["beacon"] else action
+            island_stats.record(path.parent, daily["date"], letter=target, correct=True, activity=activity_name)
+        except ValueError as error:
+            return jsonify(message=str(error)), 400
+    public_state = {key: value for key, value in state.items() if key != "bag"}
+    view = dict(state=public_state, student=student, unlimited=unlimited, day=daily["date"], completed=daily["completed"],
+                surprises=int(state["gift_day"] < daily["date"] and island_rewards.surprises(state)>0),
+                nature=island_nature.journal(state, daily["date"]),
+                lights=island.lights(state), beaconPrompt=island.beacon_prompt(state, letters),
+                known=len(letters), message=note)
+    if earned is not None:
+        view["rewards"] = dict(**activity, gift=island_rewards.parcel(state["mail"], earned, daily["date"]))
+    if request.method == "POST":
+        return jsonify(view)
+    return render_template("touch_island.html", view=view, friends=island.FRIENDS, relics=island.RELICS,
+                           places=island.PLACES, costs=island.COSTS, roofs=island.DECOR,
+                           timing=get_morse_timing())
+
+
 @app.route("/touch/shutdown", methods=["GET", "POST"])
 def touch_shutdown():
     if request.method == "POST":
@@ -4722,9 +4811,18 @@ def touch_daily():
     practice_letters = get_unlocked_practice_letters()
     overall = get_learning_overall(practice_letters)
     daily = daily_mission_summary()
+    earned, activity = island_practice_mail(practice_letters, daily["date"])
+    try:
+        paid = island.load(student_data_path(g.current_student["id"], "island.json"))["mail"]
+        gift = island_rewards.parcel(paid, earned, daily["date"])
+    except StorageCorruption:
+        # An island needing recovery must not lock a learner out of Daily.
+        gift = {"coins": 0, "trips": 0}
 
     return render_template(
         "touch_daily.html",
+        island_mail=gift["coins"] or gift["trips"],
+        review_left=activity["review"],
         modes=scored_practice_mode_configs(),
         overall=overall,
         daily=daily,

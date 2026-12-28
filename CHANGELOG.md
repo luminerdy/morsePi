@@ -4,6 +4,55 @@ User-facing changes from the product-documentation transition onward.
 Earlier development history is in the [project log](docs/PROJECT_PLAN.md).
 These dated entries are not numbered release tags.
 
+## 2026-12-27
+
+- Family Progress shows each child's island activities, first daily recall
+  by letter, and accuracy including retries. Island play stays separate from
+  lesson scores.
+
+- Island signals now require the telegraph key. Prompts use known letters
+  without showing or playing the answer.
+- Space out nature discoveries, deliver practice credit in smaller parcels
+  and unwrap one surprise a day. Existing pages and gifts are preserved.
+
+- Discover eight real plants and animals on Morse trips. Open the Nature
+  journal in the Field book for illustrated questions and offline clues.
+
+- Unwrap gifts from island friends after practice mail and Daily supply drops.
+  Golden seeds, star bait and treasure maps give bonuses during play.
+
+- Pip’s mailbox rewards saved and new Morse practice. Collect letter stamps,
+  day rewards and a welcome-back bonus after time away.
+
+- Follow The Lost Lantern from Pip’s first rescue to a final Morse message.
+  Tap the lighthouse on the map for your next step.
+
+- Watch sprouts flower, water them again and return for ripe berries.
+  The map and pier show garden reminders. Share a berry at the cabin to
+  earn a friendship heart and five coins.
+
+- Drag tools across three garden beds and cast from the fishing pier. Wait for
+  a long tug to land a silverfin. The market now sells berry seeds and bait.
+
+- Added Telegraph Adventures with saved islands, Morse rescues and treasure
+  locks, gardening, fishing, a bakery, cabin colors and Daily supply drops.
+- Removed Signal Maze and its five-minute play allowance.
+
+## 2026-12-26
+
+- Touchscreen arrows now move the rover one square per tap and stop, making
+  maze navigation easier. Controller and keyboard movement remains continuous.
+- Fixed the 8BitDo Micro D-mode D-pad and Start mapping using the physical
+  controller's Linux input layout. Standard-mapped controllers remain supported.
+
+## 2026-12-25
+
+- Added Signal Maze to the Reward Arcade: finishing a Daily Mission earns five
+  minutes of station-local playtime per student, with touch, keyboard, and
+  standard gamepad controls. Saved allowances survive refreshes and restarts;
+  pause/disconnect handling and automatic return keep practice easy to resume.
+- Pi display and physical USB/Bluetooth controller checks remain pending.
+
 ## 2026-12-20
 
 - Optional holiday messaging adds a touchscreen keyboard, Known/All signals,

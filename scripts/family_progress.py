@@ -206,6 +206,7 @@ def student_rollup(snapshot, student):
 
     return {
         "active_letters": student.get("active_letters", []),
+        "island": student.get("island") or {},
         "generated_at": snapshot.get("generated_at", ""),
         "latest_activity_at": student.get("latest_activity_at") or snapshot.get("generated_at", ""),
         "learning_letters": [str(letter).upper() for letter in learning_letters],
@@ -238,6 +239,12 @@ def build_family_progress(snapshots, station_status):
     for student_id, latest in sorted(latest_by_student.items(), key=lambda item: item[1]["name"]):
         sources = sorted(all_sources.get(student_id, []), key=latest_key, reverse=True)
         latest = dict(latest)
+        # Practice can follow a child between stations. Island saves stay local.
+        played = [source for source in sources if source["island"]]
+        if played:
+            home = max(played, key=lambda s: (s["island"]["last_played"], s["generated_at"]))
+            latest["island"] = home["island"]
+            latest["island_station"] = home["source_station_id"]
         latest["source_count"] = len(sources)
         latest["sources"] = [
             {

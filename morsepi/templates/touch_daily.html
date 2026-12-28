@@ -23,6 +23,7 @@
             <nav class="touch-top-actions">
                 <a class="touch-top-link" href="/touch/messages">Messages{% if messages.unread %} {{ messages.unread }}{% endif %}</a>
                 <a class="touch-top-link" href="/touch/menu">Menu</a>
+                <a class="touch-top-link" href="/touch/island">Island{% if island_mail or daily.completed %} ★{% endif %}</a>
             </nav>
         </header>
 
@@ -159,7 +160,7 @@
         </main>
 
         <footer class="touch-footer">
-            <span>{{ daily.date }}</span>
+            <span>{% if island_mail %}Island mail is ready!{% elif review_left %}Welcome back! {{ review_left }} tries to a bonus{% else %}{{ daily.date }}{% endif %}</span>
             <span>
                 {% if daily.learning_focus.active and not daily.learning_focus.complete %}
                     {{ daily.learning_focus.remaining }} Learn left
