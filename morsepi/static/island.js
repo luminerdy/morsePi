@@ -148,6 +148,34 @@
         show("Learn your first signal","<p>Send a letter correctly five times in practice to use it here. Your trips are saved.</p>"+
             '<a href="/touch/practice/run?mode=send">Practice sending</a>');
     }
+    function watchKey() {
+        const letter=el("keyLetter"), marks=el("keyMarks");
+        let timer, stopped=false, last;
+        scene={close(){ stopped=true; clearTimeout(timer); }};
+        async function read() {
+            try {
+                const response=await fetch("/live-key",{cache:"no-store",signal:AbortSignal.timeout(2500)});
+                if (!response.ok) throw Error();
+                const {morse,decoded}=await response.json();
+                if (stopped || busy || last===morse) return;
+                last=morse;
+                const multiple=/\s/.test(morse);
+                letter.textContent=!morse?"…":multiple?"?":decoded;
+                marks.textContent=!morse?"Use the telegraph key, then tap Check.":
+                    multiple?"More than one letter. Tap Clear and try again.":
+                    morse.length>6?"Long signal. Tap Clear to start over.":
+                    "Your signal   "+morse.replaceAll(".","●").replaceAll("-","▬").split("").join(" ");
+            } catch {
+                if (stopped || busy) return;
+                last=undefined;
+                letter.textContent="…";
+                marks.textContent="Reconnecting to the key…";
+            } finally {
+                if (!stopped) timer=setTimeout(read,125);
+            }
+        }
+        timer=setTimeout(read,0);
+    }
     async function prepareKey(mode,i) {
         if (!view.known) return practiceFirst();
         const s=state(), beacon=mode==="beacon", n=s.finds[i];
@@ -163,8 +191,11 @@
         try {
             const {target}=await post("/touch/island",{action:mode,choice:i,prepare:true,
                 student:view.student,revision:s.revision,day:view.day});
-            show(title,mission+'<div class="keyTarget">'+target+'</div><p>Send this letter on the telegraph key, then tap Check.</p>'+
+            show(title,mission+row('<div class="keyCard">Send<div class="keyTarget">'+target+'</div></div>',
+                '<div class="keyCard received">You keyed<div id="keyLetter" aria-live="polite">…</div></div>')+
+                '<p id="keyMarks">Use the telegraph key, then tap Check.</p>'+
                 row(clear,button(view.unlimited||beacon?"Check":"Check · 1 trip",mode,i,"accent")));
+            watchKey();
             if (!beacon&&s.maps) note("Treasure map ready · 10 extra coins for solving this clue!");
         } catch(err) {
             show(title,row(clear,button("Back to island","back")));

@@ -53,12 +53,15 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     root.dataset.catalog=JSON.stringify([["Pip","Clover"],["Sun coin"],["Meadow"],[0],["Blue"]]);
     let requests=0;
     let finale=false;
-    let tick;
+    let tick, poll, signal={morse:"",decoded:""};
     vm.runInNewContext(["island-story","island-scenes","island-nature","island"].map(name=>fs.readFileSync("morsepi/static/"+name+".js","utf8")).join("\n"), {
         setInterval(fn){ tick=fn; },
         document:{body:{},getElementById:get,querySelector:()=>({content:"test"})},
-        MutationObserver:class {observe(){}}, clearTimeout, AbortSignal,
+        MutationObserver:class {observe(){}}, AbortSignal,
+        setTimeout(fn){ poll=fn; return fn; },
+        clearTimeout(fn){ if(fn===poll) poll=null; },
         fetch:async (url, options)=>{
+            if (url==="/live-key") return {ok:true,json:async()=>signal};
             assert.equal(url,"/touch/island");
             const body=JSON.parse(options.body);
             if (body.prepare) return {ok:true,json:async()=>({target:body.action==="beacon"?"HOME"[view.beaconPrompt[1]]:"N"})};
@@ -100,6 +103,21 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     await tap("nextQuest");
     assert.match(get("content").innerHTML,/Call Pip/);
     assert.match(get("content").innerHTML,/keyTarget">N</);
+    assert.match(get("content").innerHTML,/You keyed/);
+    await poll();
+    assert.equal(get("keyLetter").textContent,"…");
+    signal={morse:"-",decoded:"T"};
+    await poll();
+    assert.equal(get("keyLetter").textContent,"T");
+    assert.match(get("keyMarks").textContent,/▬$/);
+    signal={morse:"-.",decoded:"N"};
+    await poll();
+    assert.equal(get("keyLetter").textContent,"N");
+    assert.match(get("keyMarks").textContent,/▬ ●$/);
+    assert.equal(requests,0);
+    signal={morse:"- .",decoded:"TE"};
+    await poll();
+    assert.match(get("keyMarks").textContent,/Tap Clear/);
     assert.doesNotMatch(get("content").innerHTML,/Listen|Hint|•|━|data-action="(dot|dash|decode)"/);
     await tap("explore");
     assert.equal(get("notice").textContent,"Try again");
@@ -108,6 +126,7 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     await tap("armTrip"); await tap("explore");
     assert.equal(get("energy").textContent,"2 trips");
     assert.match(get("content").innerHTML,/Rescued Pip/);
+    assert.equal(poll,null);
     assert.match(get("content").innerHTML,/New discovery · Aye-aye/);
     await tap("map");
     assert.match(get("content").innerHTML,/Open the treasure chest/);

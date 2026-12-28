@@ -42,7 +42,10 @@ dialog::backdrop{background:#123d4dbb}
 h2{font-size:25px;max-width:495px}
 p{max-width:550px;font-size:17px}
 .row{flex-wrap:wrap}
-.keyTarget{min-width:145px;font-size:92px;line-height:1.2;color:#913a29;background:#ffe39b;border:3px solid #c78336;border-radius:22px}
+.keyCard{width:160px;padding:7px 0 4px;font-size:17px;color:#913a29;background:#ffe39b;border:3px solid #c78336;border-radius:20px}
+.keyCard.received{color:#0e5553;background:#d2f6e9;border-color:#208780}
+.keyTarget,#keyLetter{font-size:76px;line-height:1.06}
+#keyMarks{line-height:26px;white-space:pre-wrap}
 #content:has(.keyTarget) button{min-width:140px;height:56px}
 #content:has(.keyTarget){gap:11px}
 #notice{font-size:16px;color:#983f23;min-height:22px}
