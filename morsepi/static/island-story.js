@@ -12,11 +12,12 @@ function islandQuest(view, catalog) {
     ][i];
     const step=(label,detail,to,place=i)=>({label,detail,to,place,chapter,story,count});
     if (s.beacon) return step("Lighthouse Keeper","The boat is safe in the harbor. All twelve friends are home!","end");
-    if (i<0) return step("Send HOME","Four lights are shining! Send HOME in Morse to guide the boat through the fog.","signal");
+    if (!view.known) return step("Practice sending","Key a letter correctly five times in practice to use it on your island. Your trips are saved.","practice");
+    if (i<0) return step("Send "+view.beaconPrompt[0],"Send the lighthouse signal on the telegraph key, one letter at a time.","signal");
     const n=s.finds[i];
     if (i>=s.open) {
-        if (i===3 && Object.keys(view.codes).length<8)
-            return step("Practice letters","Unlock 8 letters in Practice to reach Dragon Peak. You know "+Object.keys(view.codes).length+".","practice");
+        if (i===3 && view.known<8)
+            return step("Practice letters","Practice sending 8 letters to reach Dragon Peak. You know "+view.known+".","practice");
         if (s.coins<costs[i]) {
             const need="Earn "+(costs[i]-s.coins)+" more coins for the trail to "+places[i]+". ";
             if (s.fish || s.berries>=2) return step("Sell at the market",need+(s.fish?"Sell a fish for 4 coins.":"Bake a tart for 6 coins."),"market");
@@ -52,6 +53,6 @@ function islandQuest(view, catalog) {
             step("Finish Daily","Finish your Daily Mission and claim supplies for six more trips.","daily");
     }
     const item=3*i+Math.floor(n/2);
-    return n%2 ? step("Find "+relics[item],"Listen to the Morse lock in "+places[i]+". Tap the matching letter to recover the "+relics[item]+".","place"):
+    return n%2 ? step("Find "+relics[item],"Use the telegraph key in "+places[i]+" to open the chest and recover the "+relics[item]+".","place"):
         step("Rescue "+friends[item],"Send the missing letter in "+places[i]+" to call "+friends[item]+" home.","place");
 }

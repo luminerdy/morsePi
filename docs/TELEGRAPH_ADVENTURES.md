@@ -2,7 +2,7 @@
 
 Choose your name, then tap **Island** on Daily or Menu. Start at **Daisy Meadow**.
 Each student starts with three trips. A correct answer spends one trip and earns
-10 coins. Mistakes are free. Tap **Listen** to hear a signal at station speed.
+10 coins. Mistakes are free. Use the physical telegraph key for every signal.
 Pappy has unlimited trips on the test station. Normal clues and trail unlocks
 still apply, and exploring leaves the saved trip balance intact.
 
@@ -58,7 +58,7 @@ starting at totals of 3, 7, 12, 18, 25, 33, 42 and 52. At most one can appear
 per local day. Extra trips still count. If you pass the next goal today,
 take one successful trip another day to discover the next page. Previously
 unlocked pages and stars stay in your journal.
-Listen to the first letter of the name, then investigate the question.
+Study the illustration, then investigate the question.
 Look up the suggested phrase with a grown-up, or tap **Field notes** for a
 clue right on the Pi. No internet or trips are needed to answer.
 Each solved page earns one star and five coins once. Collect all eight to
@@ -79,18 +79,19 @@ become an Island Naturalist.
 
 ## Island activities
 
-- **Rescue a friend.** Copy the signal with the dot and dash buttons, then tap
-  Send. For the physical key, tap Use telegraph key first, key the letter, then
-  tap Check. Clear resets the key for another attempt.
-- **Open a chest.** Read or listen to its code and choose a letter. Hint is free.
-  Clues use the student’s active practice letters. Island answers do not count
+- **Rescue a friend or open a chest.** Wait for the large letter, send it on
+  the telegraph key and tap Check. Clear starts the same letter over. A miss
+  clears the input for a free retry. There are no answer hints.
+  Letters must be active and have five correct sends across Send, Echo and
+  Learn. If none qualify, start in Send practice. Island answers do not count
   as Daily Mission attempts or affect mastery.
 - **Collect supplies.** After finishing Daily, visit Island and tap Claim supplies
   for 100 coins and six trips once that day. Claimed trips carry over.
 - **The Lost Lantern.** Tap the lighthouse for a story clue and a shortcut.
   Each region lights up after three rescues and three treasures. Share a berry
   at the cabin for the meadow light and catch a fish for the cove light.
-  Each light clears a little fog. Send HOME one letter at a time to return
+  Each light clears a little fog. Send HOME (or a shorter signal using only
+  known letters) one letter at a time on the telegraph key to return
   the boat to the pier and earn 50 coins once. Existing finds, hearts and fish
   on hand count. Earlier saves have no record of already sold fish.
 - **Garden.** Drag the rake to one of three beds, then drag seeds and the
@@ -109,7 +110,7 @@ become an Island Naturalist.
   run out of coins, seeds and bait, dig up a free worm at the market.
   These activities are always open, even with no trips left.
 - **Build trails.** Unlock Pearl Cove, Fern Woods and Dragon Peak in order
-  for 30, 60 and 100 coins. Dragon Peak also needs eight active practice letters.
+  for 30, 60 and 100 coins. Dragon Peak also needs eight known letters.
   Each area has three friends and three treasures. Later trips earn 25 coins.
 - **Settle in.** Pick a companion in Field book. Buy roof colors at the cabin
   for 20 coins each. You can change back to any owned color for free.

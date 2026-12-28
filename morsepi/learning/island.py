@@ -16,7 +16,22 @@ RAKE, SEED, SPROUT, RIPE, GROWING, FLOWER, RIPENING = range(7)
 GROW_SECONDS = 60
 RIPEN_SECONDS = 120
 SNACK_SECONDS = 600
-BEACON_WORD = "HOME"
+
+
+def known_letters(active, progress):
+    """Require repeated correct keying, including for the starter letters."""
+    return [c for c in active if c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" and
+            sum(progress.get(c, {}).get(mode, {}).get("correct", 0)
+                for mode in ("send", "echo", "learn")) >= 5]
+
+
+def beacon_prompt(state, letters):
+    if not letters:
+        return "", 0
+    word = next((word for word in ("HOME", "SAFE", "PORT", "GO", "IN")
+                 if set(word).issubset(letters)), "".join(letters[:3]))
+    sent = state["beacon_sent"]
+    return word, len(sent) if word.startswith(sent) and len(sent) < len(word) else 0
 
 
 def lights(state):
@@ -47,6 +62,7 @@ def load(path):
     state.setdefault("hearts", 0)
     state.setdefault("caught", bool(state.get("fish")))
     state.setdefault("beacon", False)
+    state.setdefault("beacon_sent", "")
     state.setdefault("mail", island_rewards.empty())
     state.setdefault("stars", [])
     state.setdefault("gift_day", "")
@@ -72,6 +88,7 @@ def load(path):
              and isinstance(state["bag"], list) and all(x in island_rewards.PRIZES for x in state["bag"])
              and len(set(state["bag"])) == len(state["bag"]) and island_rewards.surprises(state) >= 0
              and type(state["caught"]) is bool and type(state["beacon"]) is bool
+             and isinstance(state["beacon_sent"], str)
              and state.get("open") in range(1, 5)
              and isinstance(state.get("garden"), list) and len(state["garden"]) == 3
              and all(type(n) is int and n in range(7) for n in state["garden"])
@@ -113,11 +130,16 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
     elif action == "beacon":
         if state["beacon"] or not all(lights(state)):
             raise ValueError("The lighthouse needs four lights and can only be lit once.")
-        if answer != " ".join(MORSE_CODE[c] for c in BEACON_WORD):
-            raise ValueError("Send HOME to guide the boat in.")
-        state["beacon"] = True
-        state["coins"] += 50
-        note = "The boat is home! You earned 50 coins."
+        word, index = beacon_prompt(state, letters)
+        if not word or answer != MORSE_CODE[word[index]]:
+            raise ValueError("Try that letter again on the telegraph key.")
+        state["beacon_sent"] = word[:index+1]
+        if index+1 == len(word):
+            state["beacon"] = True
+            state["coins"] += 50
+            note = "The boat is home! You earned 50 coins."
+        else:
+            note = "Signal received! Send the next letter."
     elif action == "claim":
         if not daily["completed"] or state["bonus"] == daily["date"]:
             raise ValueError("Finish a new Daily Mission for another supply drop.")
@@ -202,14 +224,14 @@ def act(path, state, action, choice, letters, daily, answer, *, unlimited=False,
         note = f"{FRIENDS[choice]} moved in!"
     elif action == "unlock" and choice == state["open"] and choice < 4:
         if choice == 3 and len(letters) < 8:
-            raise ValueError("Unlock 8 practice letters to reach Dragon Peak.")
+            raise ValueError("Practice sending 8 letters to reach Dragon Peak.")
         pay(COSTS[choice])
         state["open"] += 1
         note = f"Welcome to {PLACES[choice]}!"
     elif action == "explore" and choice in range(state["open"]):
         if not unlimited and not state["energy"]:
             raise ValueError("Finish Daily to earn more expeditions.")
-        if answer != MORSE_CODE[clue(state, choice, letters)]:
+        if not letters or answer != MORSE_CODE[clue(state, choice, letters)]:
             raise ValueError("Try that signal again. You still have your expedition!")
         n = state["finds"][choice]
         state["finds"][choice] += 1

@@ -8,8 +8,10 @@ test("quest uses existing finds and guides the crew through all four lights",()=
     const quest=vm.runInNewContext(fs.readFileSync("morsepi/static/island-story.js","utf8")+"\nislandQuest");
     const catalog=[["Pip"],["Sun coin"],["Meadow","Cove","Woods","Peak"],[0,30,60,100]];
     const state={open:1,finds:[2,0,0,0],garden:[0,0,0],seeds:1,bait:1,energy:2,coins:20,buddy:0};
-    const view={state,lights:[false,false,false,false],codes:{},day:"today"};
+    const view={state,lights:[false,false,false,false],known:0,beaconPrompt:["IN",0],day:"today"};
     const next=()=>quest(view,catalog).to;
+    assert.equal(next(),"practice");
+    view.known=2;
     assert.equal(next(),"garden");
     state.berries=2;
     assert.equal(next(),"home");
@@ -41,7 +43,7 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     const root = get("island");
     const state = {revision:0, coins:0,energy:3,buddy:-1,roof:0,garden:[0,0,0],open:1,finds:[0,0,0,0]};
     Object.assign(state,{due:[0,0,0],snack_at:0,berries:0});
-    const view = {state, codes:{A:".-"}, clues:["A"],day:"today",student:"test",lights:[false,false,false,false]};
+    const view = {state, known:5, beaconPrompt:["HOME",0],day:"today",student:"test",lights:[false,false,false,false]};
     state.mail={letters:"",days:[]};
     state.stars=[];
     view.nature=[{left:3,next:true},{left:7,next:false}];
@@ -59,6 +61,7 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
         fetch:async (url, options)=>{
             assert.equal(url,"/touch/island");
             const body=JSON.parse(options.body);
+            if (body.prepare) return {ok:true,json:async()=>({target:body.action==="beacon"?"HOME"[view.beaconPrompt[1]]:"N"})};
             if (body.action==="nature") {
                 assert.equal(body.answer,1);
                 return {ok:true,json:async()=>({...view,state:{...state,revision:2,energy:2,buddy:0,finds:[1,0,0,0],stars:[0]}})};
@@ -69,12 +72,16 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
             }
             if (body.action==="unwrap") return {ok:true,json:async()=>({...view,surprises:0,state:{...state,gold:1}})};
             if (finale) {
-                if (body.action==="beacon") assert.equal(body.answer,".... --- -- .");
-                return {ok:true,json:async()=>({...view,lights:[true,true,true,true],beacon_code:["....","---","--","."],
-                    state:{...state,finds:[6,6,6,6],beacon:body.action==="beacon"}})};
+                if (body.action==="beacon") {
+                    assert.equal(body.answer,"key");
+                    view.beaconPrompt[1]++;
+                }
+                return {ok:true,json:async()=>({...view,lights:[true,true,true,true],
+                    state:{...state,finds:[6,6,6,6],beacon:view.beaconPrompt[1]===4}})};
             }
             assert.equal(body.revision,0);
-            assert.equal(body.answer,requests++ ? ".-" : ".");
+            assert.equal(body.answer,"key");
+            requests++;
             if(requests===1) return {ok:false,json:async()=>({message:"Try again"})};
             view.nature[0]={left:0,name:"Aye-aye",options:["Tail","Finger","Nose"],fact:"Taps wood",signal:".-",clue:"Middle finger",question:"What taps?"};
             return {ok:true,json:async()=>({...view,message:"Rescued Pip!",state:{...state,revision:1,energy:2,buddy:0,finds:[1,0,0,0]}})};
@@ -92,14 +99,19 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     assert.match(get("content").innerHTML,/Rescue Pip/);
     await tap("nextQuest");
     assert.match(get("content").innerHTML,/Call Pip/);
-    await tap("dot"); await tap("explore");
+    assert.match(get("content").innerHTML,/keyTarget">N</);
+    assert.doesNotMatch(get("content").innerHTML,/Listen|Hint|•|━|data-action="(dot|dash|decode)"/);
+    await tap("explore");
     assert.equal(get("notice").textContent,"Try again");
     assert.equal(get("energy").textContent,"3 trips");
     Object.assign(state,{garden:[4,6,3],due:[1,2,0]});
-    await tap("dot"); await tap("dash"); await tap("explore");
+    await tap("armTrip"); await tap("explore");
     assert.equal(get("energy").textContent,"2 trips");
     assert.match(get("content").innerHTML,/Rescued Pip/);
     assert.match(get("content").innerHTML,/New discovery · Aye-aye/);
+    await tap("map");
+    assert.match(get("content").innerHTML,/Open the treasure chest/);
+    assert.doesNotMatch(get("content").innerHTML,/Listen|Hint|•|━|decode/);
     await tap("nature");
     assert.match(get("content").innerHTML,/Aye-aye/);
     await tap("species");
@@ -115,12 +127,9 @@ test("tap a map location, retry a clue, rescue a companion and open the field bo
     finale=true;
     await tap("sell");
     await tap("nextQuest");
-    await tap("dash");
-    await tap("sendBeacon");
-    assert.match(get("notice").textContent,/Try this letter/);
-    for (const letter of ["....","---","--","."]) {
-        for (const mark of letter) await tap(mark==="."?"dot":"dash");
-        await tap("sendBeacon");
+    for (const letter of "HOME") {
+        assert.ok(get("content").innerHTML.includes('keyTarget">'+letter+'<'));
+        await tap("beacon");
     }
     assert.match(get("content").innerHTML,/Lighthouse Keeper/);
     await tap("inbox");

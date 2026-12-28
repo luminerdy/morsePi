@@ -227,14 +227,52 @@ class RouteRenderTests(unittest.TestCase):
         self.assertEqual(older["blocks"], 5)
         self.assertEqual(older["letters"], "")
 
-    def test_island_lighthouse(self):
+    def island_key(self, signal):
+        # Simulate the key buffer left by the GPIO callbacks.
+        with app_module.key_lock:
+            app_module.current_letter = signal
+
+    def train_island(self, student, letters):
+        app_module.atomic_write_json(self.student_file(student, "practice_progress.json"), {
+            c: {"send": {"attempts":5, "correct":5, "strength":1}} for c in letters})
+
+    def test_island_known_key_only(self):
+        island = app_module.island
+        progress = {"N":{"send":{"correct":3},"echo":{"correct":2}},
+                    "E":{"read":{"correct":20},"send":{"correct":4}},
+                    "Z":{"learn":{"correct":10}}}
+        self.assertEqual(island.known_letters(["E","N"],progress),["N"])
+        self.assertEqual(island.beacon_prompt({"beacon_sent":""},["I","N"]),("IN",0))
+        def request(**args):
+            return self.client.post("/touch/island",json=dict(day=app_module.today_key(),student="pappy",
+                revision=0,action="explore",choice=0,**args))
+        self.assertEqual(request(prepare=True).status_code,400)
+        self.train_island("pappy","N")
+        self.island_key("-.")
+        self.assertEqual(request(prepare=True).get_json(),{"target":"N"})
+        self.assertEqual(request(answer="-.").status_code,400)
+        self.assertEqual(request(answer="key").status_code,400)
+        self.island_key(".")
+        self.assertEqual(request(answer="key").status_code,400)
+        self.assertEqual(app_module.get_current_key_morse(),"")
+        self.island_key("-.")
+        result=request(answer="key").get_json()
+        self.assertEqual(result["state"]["energy"],2)
+        self.assertNotIn("codes",result)
+        self.assertNotIn("beacon_code",result)
+        self.assertEqual(app_module.get_current_key_morse(),"")
+        app_module.clear_key_state()
+
+    @patch.object(app_module,"get_unlocked_practice_letters",return_value=list("HOME"))
+    def test_island_lighthouse(self, active):
+        self.train_island("pappy","HOME")
         path = self.student_file("pappy", "island.json")
         state = app_module.island.load(path)
         state.update(finds=[6, 7, 6, 6], open=4, buddy=0, berries=1)
         app_module.atomic_write_json(path, state)
-        def send(action, answer="", status=200):
+        def send(action, answer="", status=200, prepare=False):
             response = self.client.post("/touch/island", json=dict(
-                action=action, choice=0, student="pappy", answer=answer,
+                action=action, choice=0, student="pappy", answer=answer, prepare=prepare,
                 day=app_module.today_key(), revision=app_module.island.load(path)["revision"]))
             self.assertEqual(response.status_code, status, response.text)
             return response.get_json()
@@ -244,9 +282,17 @@ class RouteRenderTests(unittest.TestCase):
         send("fish")
         self.assertEqual(send("sell")["lights"], [True]*4)
         send("beacon", ".", 400)
-        result = send("beacon", code)
+        send("beacon", code, 400)
+        for index,signal in enumerate(code.split()):
+            self.assertEqual(send("beacon",prepare=True)["target"],"HOME"[index])
+            if not index:
+                self.island_key("-")
+                send("beacon","key",400)
+            self.island_key(signal)
+            result = send("beacon", "key")
+            self.assertEqual(result["state"]["beacon"],index==3)
         self.assertTrue(result["state"]["beacon"])
-        self.assertEqual(result["beacon_code"], code.split())
+        self.assertNotIn("beacon_code",result)
         send("beacon", code, 400)
         self.assertEqual(app_module.island.load(path)["coins"], 59)
 
@@ -255,12 +301,15 @@ class RouteRenderTests(unittest.TestCase):
                                              ("pappy", "pappy-test-station", True)):
             with self.subTest(student=student, station=station), patch.object(app_module, "current_station_id", return_value=station):
                 self.client.set_cookie("morse_student_id", student)
+                self.train_island(student,"E")
                 path = self.student_file(student, "island.json")
                 state = app_module.island.load(path)
                 state["energy"] = 0
                 app_module.atomic_write_json(path, state)
                 payload = dict(student=student, day=app_module.today_key(), revision=0, choice=0,
-                               action="explore", answer=".", unlimited=True)
+                               action="explore", answer="key", unlimited=True)
+                self.client.post("/touch/island", json={**payload,"prepare":True})
+                self.island_key(".")
                 response = self.client.post("/touch/island", json=payload)
                 self.assertEqual(response.status_code, 200 if unlimited else 400)
                 saved = app_module.island.load(path)
@@ -270,6 +319,7 @@ class RouteRenderTests(unittest.TestCase):
                     self.assertTrue(response.get_json()["unlimited"])
 
     def test_island_rescue_and_daily_claim(self):
+        self.train_island("pappy","ET")
         page = self.client.get("/touch/island")
         self.assertIn("Daisy Meadow", page.text)
         self.assertIn("/touch/island", self.client.get("/touch/daily").text)
@@ -279,14 +329,18 @@ class RouteRenderTests(unittest.TestCase):
         self.assertEqual(act("claim").status_code, 400)
         self.assertEqual(act("explore", answer="-----").status_code, 400)
         self.assertEqual(act("explore", choice=3, answer=".").status_code, 400)
-        with patch.object(app_module, "get_current_key_morse", return_value="."):
-            result = act("explore", answer="key").get_json()
+        self.assertEqual(act("explore",prepare=True).get_json()["target"],"E")
+        self.island_key(".")
+        result = act("explore", answer="key").get_json()
         self.assertEqual(result["state"]["buddy"], 0)
         self.assertEqual(result["state"]["energy"], 2)
         self.assertEqual(act("explore", answer=".").status_code, 409)
         payload["revision"] = 1
         self.assertEqual(act("fish", student="astrid").status_code, 409)
-        treasure = act("explore", answer=result["codes"][result["clues"][0]]).get_json()
+        self.assertEqual(act("explore",prepare=True).get_json()["target"],"T")
+        self.assertEqual(act("explore",answer="-").status_code,400)
+        self.island_key("-")
+        treasure = act("explore", answer="key").get_json()
         self.assertEqual(treasure["state"]["finds"], [2, 0, 0, 0])
         self.assertIn("Sun coin", treasure["message"])
         payload["revision"] = 2

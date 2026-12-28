@@ -1,5 +1,4 @@
 """The field book is local. Research links are in docs/TELEGRAPH_ADVENTURES.md."""
-from morsepi.morse.codec import MORSE_CODE
 
 
 OLD_TRIPS = (1, 2, 4, 6, 9, 12, 16, 20)
@@ -73,7 +72,7 @@ def journal(state, day):
         else:
             pages.append(dict({k:v for k,v in card.items() if k != "answer"},
                               solution=card["options"][card["answer"]] if i in state["stars"] else "",
-                              signal=MORSE_CODE[card["name"][0]], left=0))
+                              left=0))
     return pages
 
 

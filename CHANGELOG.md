@@ -6,6 +6,8 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Island signals now require the telegraph key. Prompts use known letters
+  without showing or playing the answer.
 - Space out nature discoveries, deliver practice credit in smaller parcels
   and unwrap one surprise a day. Existing pages and gifts are preserved.
 

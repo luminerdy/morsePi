@@ -5,12 +5,10 @@
     const catalog = JSON.parse(root.dataset.catalog);
     const [friends, relics, places, costs, roofs] = catalog;
     const quest = ()=>islandQuest(view,catalog);
-    let sent=[];
     const colors = ["#478de0","#dd5863","#42b396","#ffb33e"];
     const fur = ["#ffae67","#98d867","#f3cb55","#baa1ec","#69cfd6","#ff91b2",
                  "#98c281","#c98855","#abd27e","#ff7751","#879bea","#dc8ade"];
-    let view = JSON.parse(root.dataset.view), busy = false, scene, audio, typed = "";
-    const marks = code => code.replaceAll(".", "•").replaceAll("-", "━");
+    let view = JSON.parse(root.dataset.view), busy = false, scene;
     const button = (label, action, choice=0, cls="") =>
         `<button class="${cls}" data-action="${action}" data-choice="${choice}">${label}</button>`;
     const row = (...items) => `<div class="row">${items.join("")}</div>`;
@@ -49,9 +47,8 @@
         const c=view.nature[i], won=state().stars.includes(i);
         const text=notes||won?c.clue:c.fact;
         const buttons=c.options.map((option,n)=>button(option,"identify",i*3+n)).join("");
-        const sound=button("Listen · "+c.name[0]+"  "+marks(c.signal).split("").join(" "),"animalSound",i);
         show((won?"★ ":"")+c.name,
-            '<div class="specimen">'+naturePlate(i)+'<div><small>'+c.place+'</small><p>'+text+'</p>'+sound+'</div></div>'+
+            '<div class="specimen">'+naturePlate(i)+'<div><small>'+c.place+'</small><p>'+text+'</p></div></div>'+
             '<p>'+(won?"★ "+c.solution:c.question)+'</p>'+
             (won?'<p class="inventory">'+c.fact+'</p>':'<div class="row answers">'+buttons+'</div>')+
             '<p class="lookup">Look up “'+c.search+'” · '+c.source+'</p>'+
@@ -147,14 +144,32 @@
         if (news) note(news);
         else if (done) note("Keep exploring for hidden caches or care for your crew.");
     }
-    function transmit() {
-        typed="";
-        const i=sent.length;
-        show("Guide the boat home",row(...Array.from("HOME",(c,j)=>`<strong class="${j===i?"current":""}">${j<i?"✓ ":""}${c}</strong>`))+
-            row(button("Listen","hearBeacon"),`<span class="signal">${"HOME"[i]}  ${marks(view.beacon_code[i])}</span>`)+
-            '<div id="signal">_</div><div class="row pad">'+button("•","dot")+button("━","dash")+button("↶","erase")+"</div>"+
-            button("Send "+"HOME"[i],"sendBeacon",0,"accent"));
-        note("Copy the dots and dashes, then tap Send.");
+    function practiceFirst() {
+        show("Learn your first signal","<p>Send a letter correctly five times in practice to use it here. Your trips are saved.</p>"+
+            '<a href="/touch/practice/run?mode=send">Practice sending</a>');
+    }
+    async function prepareKey(mode,i) {
+        if (!view.known) return practiceFirst();
+        const s=state(), beacon=mode==="beacon", n=s.finds[i];
+        const rescue=n<6 && n%2===0;
+        const title=beacon?"Guide the boat home":places[i]+" · "+Math.min(6,n)+"/6";
+        const [word,index]=view.beaconPrompt;
+        const mission=beacon ? row(...Array.from(word,(c,j)=>
+            `<strong class="${j===index?"current":""}">${j<index?"✓ ":""}${c}</strong>`)) :
+            '<div class="quest">'+(rescue?pet(3*i+n/2)+"Call "+friends[3*i+n/2]+" home!":
+                gem(3*i+Math.floor(n/2))+(n<6?"Open the treasure chest!":"Find a hidden cache!"))+'</div>';
+        const clear=button("Clear",beacon?"armBeacon":"armTrip",i);
+        show(title,mission+"<p>Getting the key ready…</p>");
+        try {
+            const {target}=await post("/touch/island",{action:mode,choice:i,prepare:true,
+                student:view.student,revision:s.revision,day:view.day});
+            show(title,mission+'<div class="keyTarget">'+target+'</div><p>Send this letter on the telegraph key, then tap Check.</p>'+
+                row(clear,button(view.unlimited||beacon?"Check":"Check · 1 trip",mode,i,"accent")));
+            if (!beacon&&s.maps) note("Treasure map ready · 10 extra coins for solving this clue!");
+        } catch(err) {
+            show(title,row(clear,button("Back to island","back")));
+            note(err.message);
+        }
     }
     function draw() {
         const s = state();
@@ -274,55 +289,16 @@
         }
     }
     function explore(i) {
-        const s = state(), n = s.finds[i], target = view.clues[i];
+        const s = state();
         if (i>=s.open) {
             show(places[i], i!==s.open ? "Open "+places[s.open]+" first." :
-                i===3 && Object.keys(view.codes).length<8 ? "Unlock 8 practice letters to reach Dragon Peak." :
+                i===3 && view.known<8 ? "Practice sending 8 letters to reach Dragon Peak." :
                 "Use your coins to build a trail."+button("Build trail · "+costs[i]+" coins","unlock",i));
             return;
         }
+        if (!view.known) return practiceFirst();
         if (!view.unlimited && !s.energy) { screen("supply"); return; }
-        typed = "";
-        const rescue = n<6 && n%2===0;
-        if (n%2===1) {
-            const letters = Object.keys(view.codes);
-            const choices = [target, ...letters.filter(l=>l!==target).slice(0,3)];
-            const offset = (i+n+target.charCodeAt(0))%choices.length;
-            const buttons = choices.slice(offset).concat(choices.slice(0,offset)).map(l=>
-                button(l,"decode",letters.indexOf(l),"accent"));
-            show(places[i]+" · "+(n<6?"Treasure chest":"Hidden cache"),
-                '<div class="quest">'+gem(i*3+Math.floor(n/2))+"Which letter opens the lock?</div>"+
-                row(button("Listen","listen",i),`<span class="signal">${marks(view.codes[target])}</span>`)+
-                '<div class="row pad" data-lock="'+i+'">'+buttons.join("")+"</div>"+
-                row(button("Hint","hint",i),view.unlimited ? "Unlimited trips" : "Only a correct answer uses a trip."));
-            if (s.maps) note("Treasure map ready · 10 extra coins for solving this clue!");
-            return;
-        }
-        const task = rescue ? "Call "+friends[3*i+n/2]+" home" : n<6 ? "Open the treasure chest" : "Find a hidden cache";
-        show(places[i]+" · "+Math.min(6,n)+"/6",`<div class="quest">${rescue?pet(3*i+n/2):gem(i)}<p>${task}! Send <b>${target}</b> using dots and dashes.</p></div>`+
-            row(button("Listen","listen",i),`<span class="signal">${marks(view.codes[target])}</span>`)+
-            '<div id="signal">_</div><div class="row pad">'+button("•","dot")+button("━","dash")+button("↶","erase")+"</div>"+
-            row(button("Use telegraph key","physical",i),button(view.unlimited?"Send":"Send · 1 trip","explore",i,"accent")));
-        if (s.maps) note("Treasure map ready · 10 extra coins for solving this clue!");
-    }
-
-    function listen(i, code=view.codes[view.clues[i]]) {
-        audio ||= new AudioContext();
-        audio.resume();
-        let time = audio.currentTime + .03;
-        const unit = Number(root.dataset.dot)/1000;
-        for (const symbol of code) {
-            const tone = audio.createOscillator(), gain = audio.createGain();
-            tone.frequency.value = Number(root.dataset.tone);
-            const end = time + unit*(symbol==="."?1:3);
-            gain.gain.setValueAtTime(0,time);
-            gain.gain.linearRampToValueAtTime(.12,time+.005);
-            gain.gain.setValueAtTime(.12,end-.005);
-            gain.gain.linearRampToValueAtTime(0,end);
-            tone.connect(gain).connect(audio.destination);
-            tone.start(time); tone.stop(end);
-            time = end + unit;
-        }
+        return action("armTrip",i);
     }
     async function post(url, payload) {
         const response = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",
@@ -338,7 +314,6 @@
         if (name==="nature") return natureBook();
         if (name==="species") return species(i);
         if (name==="readNature") return species(i%view.nature.length,i<view.nature.length);
-        if (name==="animalSound") return listen(0,view.nature[i].signal);
         let selection;
         if (name==="identify") {
             selection=i%3;
@@ -354,54 +329,27 @@
         if (name==="nextQuest") {
             const q=quest();
             if (q.to==="place") return explore(q.place);
-            if (q.to==="signal") { sent=[]; return transmit(); }
+            if (q.to==="signal") return action("armBeacon",0);
             return screen(q.to);
-        }
-        if (name==="hearBeacon") return listen(0,view.beacon_code[sent.length]);
-        if (name==="sendBeacon") {
-            if (typed!==view.beacon_code[sent.length]) {
-                typed="";
-                el("signal").textContent="_";
-                return note("Try this letter again. Tap Listen for the rhythm.");
-            }
-            if (sent.length<3) { sent.push(typed); return transmit(); }
-            name="beacon";
         }
         if (name==="back") return close();
         if (name==="meadow") return explore(0);
         if (name==="gardenPanel") return screen("garden");
         if (["market","pond","book","relics"].includes(name)) return screen(name);
-        if (name==="listen") return listen(i);
-        if (name==="hint") return note("The lock wants "+view.clues[i]+". Tap its letter.");
-        if (name==="decode") {
-            typed = Object.values(view.codes)[i];
-            i = Number(content.querySelector("[data-lock]").dataset.lock);
-            name = "explore";
-        }
-        if (["dot","dash","erase"].includes(name)) {
-            typed = name==="erase" ? typed.slice(0,-1) : (typed+(name==="dot"?".":"-")).slice(0,5);
-            el("signal").textContent = marks(typed)||"_";
-            return;
-        }
         busy = true;
         content.inert=true;
         el("close").disabled=true;
         try {
-            if (name==="physical") {
-                await post("/clear-key",{});
-                const target = view.clues[i];
-                show("Send "+target,"Tap the brass key, then choose Check."+
-                    `<div class="signal">${marks(view.codes[target])}</div>`+
-                    row(button("Listen","listen",i),button("Clear","physical",i),button(view.unlimited?"Check":"Check · 1 trip","check",i,"accent")));
-                return;
+            if (name==="armTrip" || name==="armBeacon") {
+                return await prepareKey(name==="armTrip"?"explore":"beacon",i);
             }
             const previous = state().finds[i];
             const before=view.lights;
             const rewards=view.rewards;
             const oldState=state();
             const oldPages=view.nature;
-            view = await post("/touch/island",{action:name==="check"?"explore":name,choice:i,
-                answer:selection??(name==="check"?"key":name==="beacon"?[...sent,typed].join(" "):typed),student:view.student,revision:state().revision,day:view.day});
+            view = await post("/touch/island",{action:name,choice:i,
+                answer:name==="explore"||name==="beacon"?"key":selection,student:view.student,revision:state().revision,day:view.day});
             view.rewards ??= rewards;
             draw();
             if (name==="nature") {
@@ -424,7 +372,10 @@
                     row(button("Back to island","back"),view.surprises?button("Today’s gift","presents",0,"accent"):"",button("My stamps","inbox")));
                 return note(view.message);
             }
-            if (name==="beacon") return journal(view.message);
+            if (name==="beacon") {
+                if (state().beacon) return journal(view.message);
+                return await prepareKey("beacon",0);
+            }
             const lit=view.lights.findIndex((value,index)=>value&&!before[index]);
             if (lit>=0) {
                 show("A light shines!",'<div class="star">★</div><p>'+view.message+'</p><p>'+places[lit]+' shines through the fog. '+quest().count+' of 4 lights are on!</p>'+
@@ -436,7 +387,7 @@
             else if (["sell","bake","buySeeds","buyBait","forage"].includes(name)) screen("market");
             else if (["roof","buddy","snack"].includes(name)) screen("home");
             else {
-                const rescue = ["check","explore"].includes(name) && previous<6 && previous%2===0;
+                const rescue = name==="explore" && previous<6 && previous%2===0;
                 show(rescue?"A new friend!":"Island news",(rescue?pet(state().buddy):"")+
                     "<p>"+view.message+"</p>"+discovery+row(button("Back to island","back"),button("Quest · "+quest().label,"story",0,"accent")));
                 return;
@@ -445,7 +396,6 @@
         } catch (err) {
             if (name==="fish") screen("pond");
             note(err.message);
-            if (name==="explore") { typed=""; if (el("signal")) el("signal").textContent="_"; }
         } finally { busy=false; content.inert=false; el("close").disabled=false; }
     }
     root.addEventListener("click",event=>{
