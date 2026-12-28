@@ -3,7 +3,7 @@
 <head>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Family Progress - Pappy's Internet Telegraph</title>
-    <link rel="stylesheet" href="/static/style.css?v=20260803-2">
+    <link rel="stylesheet" href="/static/style.css?v=20261227-1">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
@@ -125,6 +125,40 @@
                                         <span>Latest {{ student.latest_activity_at[:19].replace("T", " ") }}</span>
                                     {% endif %}
                                 </div>
+                                {% if student.island %}
+                                    {% set stats = student.island %}
+                                    {% set month = stats.month %}
+                                    <section class="family-island">
+                                        <strong>Island · Last played {{ stats.last_played }}</strong>
+                                        <p>{{ student.island_station }} · Report through {{ stats.as_of }}</p>
+                                        <h3>First try from memory</h3>
+                                        <p>Counts the first try for each letter each day. Retries are included below.</p>
+                                        {% for label, period in [('Last 7 days', stats.week), ('Previous 7 days', stats.previous), ('Last 30 days', month)] %}
+                                            <div class="family-letter-row">
+                                                <span>{{ label }}</span>
+                                                <strong>{% if period.prompts %}{{ period.first }} of {{ period.prompts }} correct{% else %}No attempts{% endif %}</strong>
+                                            </div>
+                                        {% endfor %}
+                                        <details>
+                                            <summary>Last 30 days · {{ month.days }} active days</summary>
+                                            {% if month.letters %}
+                                                <table>
+                                                    <thead><tr><th>Letter</th><th>First tries correct</th><th>All tries correct</th></tr></thead>
+                                                    <tbody>
+                                                    {% for letter, score in month.letters|dictsort %}
+                                                        <tr><th>{{ letter }}</th><td>{{ score.first }} / {{ score.days }}</td><td>{{ score.correct }} / {{ score.tries }}</td></tr>
+                                                    {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            {% endif %}
+                                            {% for key, label in [('explore','Trips completed'), ('fish','Successful casts'), ('plant','Seeds planted'), ('water','Waterings'), ('pick','Harvests'), ('bake','Tarts baked'), ('nature','Field stars'), ('lighthouse','Lighthouse lit')] %}
+                                                {% if month.activities[key] %}
+                                                    <div class="family-letter-row"><span>{{ label }}</span><strong>{{ month.activities[key] }}</strong></div>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </details>
+                                    </section>
+                                {% endif %}
                             </article>
                         {% endfor %}
                     </div>

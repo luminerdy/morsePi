@@ -339,6 +339,19 @@ h2 {
     font-style: normal;
 }
 
+.family-island {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+}
+
+.family-island p { margin: 5px 0; color: var(--muted); }
+.family-island h3 { margin: 14px 0 4px; font-size: 16px; }
+.family-island summary { padding: 14px 0; cursor: pointer; font-weight: 800; }
+.family-island table { width: 100%; text-align: center; border-collapse: collapse; }
+.family-island :is(th, td) { padding: 6px; border-bottom: 1px solid var(--border); }
+
 .family-letter-row {
     display: flex;
     justify-content: space-between;

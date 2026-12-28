@@ -47,7 +47,7 @@ from morsepi.messaging.message_sync import AwsCliObjectStore, load_family_learni
 from morsepi.learning.practice_attempts import append_practice_attempt, normalize_timing_events, rounded_ms, set_attempts_path, timing_summary
 from morsepi.learning.rhythm_coach import rhythm_coach
 from morsepi.learning.read_choices import read_choices
-from morsepi.learning import island, island_nature, island_rewards
+from morsepi.learning import island, island_nature, island_rewards, island_stats
 from morsepi.learning.practice_progress import all_mode_details, choose_next_letter, load_progress, mode_score, overall_score, progress_summary, record_attempt, save_progress, set_progress_path
 import morsepi.students.student_profiles as student_profile_store
 
@@ -4750,6 +4750,7 @@ def touch_island():
             earned, activity = island_practice_mail(active, daily["date"])
         try:
             action, choice = data.get("action"), data["choice"]
+            target = None
             if action in ("explore", "beacon"):
                 if not letters:
                     raise ValueError("Practice sending a letter first.")
@@ -4769,8 +4770,13 @@ def touch_island():
                 if answer != "key":
                     raise ValueError("Use the telegraph key to send this letter.")
                 answer = clear_key_state(consume_prompt=prompt)
+                if answer != island.MORSE_CODE[target] and (action == "beacon" or unlimited or state["energy"]):
+                    island_stats.record(path.parent, daily["date"], letter=target,
+                                        correct=False)
             note = island.act(path, state, data.get("action"), data["choice"], letters, daily, answer,
                               unlimited=unlimited, earned=earned)
+            activity_name = "lighthouse" if action == "beacon" and state["beacon"] else action
+            island_stats.record(path.parent, daily["date"], letter=target, correct=True, activity=activity_name)
         except ValueError as error:
             return jsonify(message=str(error)), 400
     public_state = {key: value for key, value in state.items() if key != "bag"}

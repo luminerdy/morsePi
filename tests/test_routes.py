@@ -260,6 +260,10 @@ class RouteRenderTests(unittest.TestCase):
         self.assertEqual(result["state"]["energy"],2)
         self.assertNotIn("codes",result)
         self.assertNotIn("beacon_code",result)
+        stats = app_module.island_stats.summary(self.student_file("pappy", "island.json").parent)
+        self.assertEqual(stats["week"]["letters"]["N"], {"days":1,"first":0,"correct":1,"tries":2})
+        self.assertEqual(stats["week"]["activities"]["explore"], 1)
+        self.assertFalse(self.student_file("astrid", "island_stats.json").exists())
         self.assertEqual(app_module.get_current_key_morse(),"")
         app_module.clear_key_state()
 
@@ -3983,6 +3987,8 @@ class RouteRenderTests(unittest.TestCase):
         self.assertFalse(self.student_file("pappy", "practice_attempts.jsonl").exists())
 
     def test_admin_family_renders_latest_progress_snapshot(self):
+        directory = self.student_file("astrid", "island.json").parent
+        app_module.island_stats.record(directory, app_module.today_key(), letter="N", correct=True, activity="explore")
         app_module.FAMILY_PROGRESS_PATH.parent.mkdir(parents=True, exist_ok=True)
         app_module.FAMILY_PROGRESS_PATH.write_text(
             json.dumps({
@@ -4002,6 +4008,8 @@ class RouteRenderTests(unittest.TestCase):
                         "active_letters": ["E", "T"],
                         "bonus": {"attempts": 1},
                         "latest_activity_at": "2026-08-04T02:25:00+00:00",
+                        "island": app_module.island_stats.summary(directory),
+                        "island_station": "astrid-liara-station",
                         "learning_letters": ["S", "O"],
                         "modes": [
                             {"label": "Learn", "mastery": 80, "attempts": 10},
@@ -4025,6 +4033,8 @@ class RouteRenderTests(unittest.TestCase):
         self.assertIn("pappy-test-station", html)
         self.assertIn("Current", html)
         self.assertIn("S O", html)
+        self.assertIn("1 of 1 correct", html)
+        self.assertIn("Trips completed", html)
 
     def test_admin_family_requires_admin_session_when_configured(self):
         self.write_station_config({"admin_pin": "1234"})

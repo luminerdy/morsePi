@@ -9,6 +9,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from morsepi.storage.paths import data_path
+from morsepi.learning import island_stats
 from scripts.backup_data import DEFAULT_CONFIG_PATH, load_station_config, resolve_station_id, upload_snapshot_to_s3
 from morsepi.students.student_identity import enrich_student_identity
 
@@ -280,6 +281,7 @@ def student_snapshot(data_dir, profile):
 
     return {
         "active_letters": load_active_letters(data_dir, student_id, progress, learning_state),
+        "island": island_stats.summary(student_dir),
         "disposable": profile["disposable"],
         "generated_at": utc_now(),
         "learning_state": learning_state if isinstance(learning_state, dict) else {},

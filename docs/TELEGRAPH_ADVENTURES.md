@@ -118,3 +118,25 @@ become an Island Naturalist.
 The island is saved automatically in each local profile's island.json, included
 in station backups and cleared with a student reset. Use a permanent profile
 to keep it. Family sharing is not enabled for island items.
+
+### Family Progress
+
+Open the admin Family Progress page at `/admin/family` and choose Refresh
+Family Progress to read the latest uploaded station reports. Open the
+30-day section on a child's card for letter counts and completed activities.
+The report date is the station's local date when the snapshot was made.
+The latest seven days include that date. The prior week is the seven days
+immediately before that window. Missing days carry no grade.
+
+The first checked signal for each letter each day measures unaided recall.
+All checked signals, including retries, count toward the second measure.
+Clearing a prompt, opening a page and checking an empty key do not count.
+An active day has at least one counted signal or completed tracked activity.
+These observations do not change practice scores, rewards or difficulty.
+
+Each profile keeps up to 90 active days of daily counters in
+`island_stats.json` alongside the island save. Station backups include that
+file. Regular progress snapshots include aggregate 7-day, previous-week and
+30-day results without raw signals or key timings. If a child has played on
+multiple stations, the report identifies the station with the most recent
+island play, independently of the most recent lesson. It does not merge saves.

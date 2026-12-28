@@ -6,6 +6,10 @@ These dated entries are not numbered release tags.
 
 ## 2026-12-27
 
+- Family Progress shows each child's island activities, first daily recall
+  by letter, and accuracy including retries. Island play stays separate from
+  lesson scores.
+
 - Island signals now require the telegraph key. Prompts use known letters
   without showing or playing the answer.
 - Space out nature discoveries, deliver practice credit in smaller parcels
